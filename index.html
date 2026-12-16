@@ -84,6 +84,11 @@ input{font:inherit;font-size:20px;padding:12px;border-radius:12px;border:3px sol
 @media(max-width:600px){.tradeCols{grid-template-columns:1fr}.slot{width:64px}.slot .ic{font-size:24px}.round{width:66px;height:66px}}
 claude-share{--claude-height:40px;--claude-radius:14px}
 </style>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Blueush TD">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
 <meta name="description" content="Blueush Tower Defense - a Roblox-style tower defense game by BlueushProductions. Play online with friends!">
 <script src="three.min.js"></script>
 <script src="peerjs.min.js"></script>
@@ -346,7 +351,7 @@ const D={
 'Pets follow you everywhere and give you bonus coins when you win!':'¡Las mascotas te siguen y te dan monedas extra cuando ganas!',
 'Pick your gamer name. Your friends see it above your head.':'Elige tu nombre de jugador. Tus amigos lo ven sobre tu cabeza.',
 'Tap a unit to equip it (up to 5). Equipped units come with you into the match.':'Toca una unidad para equiparla (hasta 5). Las unidades equipadas vienen contigo a la partida.',
-'Your coins and units are saved to your Claude account automatically.':'Tus monedas y unidades se guardan automáticamente.',
+'Your coins and units are saved to your Claude account automatically.':'Tus monedas y unidades se guardan automáticamente.','Your coins and units are saved on this device. Use 💾 Save your progress to keep them safe.':'Tus monedas y unidades se guardan en este dispositivo. Usa 💾 Guarda tu progreso para no perderlas.',
 'move':'mover','⏭ Skip 1 wave':'⏭ Saltar 1 oleada','⏭⏭ Skip 5 waves':'⏭⏭ Saltar 5 oleadas','✔ Accept':'✔ Aceptar','✔ Redeem':'✔ Canjear','✕ Decline':'✕ Rechazar',
 '✨ Customize: write ANY power':'✨ Personalizar: escribe CUALQUIER poder','✨ DO IT!':'✨ ¡HAZLO!','🎁 Codes':'🎁 Códigos','🎒 Units':'🎒 Unidades','🎒 Your Units':'🎒 Tus unidades','🎒 YOUR UNITS':'🎒 TUS UNIDADES',
 '🎥 1st':'🎥 1ª','🎥 3rd':'🎥 3ª','🎲 ROLL — 500 🪙':'🎲 TIRAR — 500 🪙','🎲 Unit Crate':'🎲 Caja de unidades','🏁 Final wave':'🏁 Oleada final',
@@ -481,7 +486,7 @@ Object.assign(W,{});
 <div class="panel" id="pnTrade"><div class="card"><h2>🤝 Trading <button class="x" data-close>✕</button></h2><div id="tradeBody"></div></div></div>
 <div class="panel" id="pnCode"><div class="card" style="max-width:440px"><h2>🎁 Codes <button class="x" data-close>✕</button></h2><p class="muted">Got a secret code? Type it here!</p><input id="codeIn" maxlength="24" placeholder="Enter code" autocomplete="off" autocapitalize="characters"><div class="row" style="margin-top:12px"><button class="g" id="codeOk" style="font-size:20px">✔ Redeem</button></div><div id="codeMsg" style="margin-top:12px;font-weight:900;font-size:18px;min-height:26px"></div></div></div>
 <div class="panel" id="pnQuest"><div class="card" style="max-width:520px"><h2>📜 Daily Quests <button class="x" data-close>✕</button></h2><div class="muted" id="questTime"></div><div id="questList"></div></div></div>
-<div class="panel" id="pnAcct"><div class="card" style="max-width:480px"><h2>👤 My Account <button class="x" data-close>✕</button></h2><p class="muted">Change your gamer name. Friends see it above your head and on the leaderboard.</p><input id="acctName" maxlength="16" placeholder="Gamer name"><div class="row" style="margin-top:10px"><button class="g" id="acctSave">💾 Save name</button></div><div id="acctStats" style="margin-top:14px;line-height:1.8"></div><h3 style="margin:14px 0 6px">🏅 Badges (tap one to show its title above your name)</h3><div class="mini" id="badgeGrid" style="gap:6px"></div><p class="muted" style="margin-top:10px">Your coins and units are saved to your Claude account automatically.</p></div></div>
+<div class="panel" id="pnAcct"><div class="card" style="max-width:480px"><h2>👤 My Account <button class="x" data-close>✕</button></h2><p class="muted">Change your gamer name. Friends see it above your head and on the leaderboard.</p><input id="acctName" maxlength="16" placeholder="Gamer name"><div class="row" style="margin-top:10px"><button class="g" id="acctSave">💾 Save name</button></div><div id="acctStats" style="margin-top:14px;line-height:1.8"></div><h3 style="margin:14px 0 6px">🏅 Badges (tap one to show its title above your name)</h3><div class="mini" id="badgeGrid" style="gap:6px"></div><p class="muted" style="margin-top:10px">Your coins and units are saved on this device. Use 💾 Save your progress to keep them safe.</p></div></div>
 <div class="panel" id="pnAvatar"><div class="card"><h2>👕 Avatar Shop <button class="x" data-close>✕</button></h2><p class="muted">Change your look! Switch to 🎥 3rd person to see yourself. Everyone sees your outfit.</p><div id="avBody"></div></div></div>
 <div class="panel" id="pnPets"><div class="card"><h2>🐾 Pets <button class="x" data-close>✕</button></h2><p class="muted">Pets follow you everywhere and give you bonus coins when you win!</p><div id="petBody"></div></div></div>
 <div class="panel" id="pnAdmin"><div class="card" style="max-width:460px"><h2>👑 Admin Powers <button class="x" data-close>✕</button></h2>
@@ -2297,6 +2302,48 @@ function maybeTutorial(){if(PROF&&PROF.name&&!PROF.tut&&$('tut').style.display!=
  document.body.appendChild(bar);
  setInterval(()=>{bar.classList.toggle('off',MODE!=='lobby')},300);
 })();
+
+/* ---------- Save codes: move your progress between devices / browsers ---------- */
+const SAVE_SALT='blueush-td-2026-lucas';
+function svHash(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)}
+const b64u={enc:u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
+async function svZip(str,un){const CS=un?window.DecompressionStream:window.CompressionStream;if(!CS)return null;const s=new Blob([str]).stream().pipeThrough(new CS('deflate-raw'));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function makeSaveCode(){const js=JSON.stringify(PROF);let z=null;try{z=await svZip(new TextEncoder().encode(js))}catch(e){}
+ const body=z?'z'+b64u.enc(z):'j'+b64u.enc(new TextEncoder().encode(js));return 'BTD1-'+svHash(SAVE_SALT+body)+'-'+body}
+async function readSaveCode(code){code=String(code||'').trim().replace(/\s+/g,'');const m=code.match(/^BTD1-([a-z0-9]+)-([zj][A-Za-z0-9_-]+)$/);if(!m)throw new Error('bad');if(svHash(SAVE_SALT+m[2])!==m[1])throw new Error('sig');
+ const raw=b64u.dec(m[2].slice(1));let txt;if(m[2][0]==='z'){const u=await svZip(raw,true);if(!u)throw new Error('old');txt=new TextDecoder().decode(u)}else txt=new TextDecoder().decode(raw);
+ const p=JSON.parse(txt);if(!validProf(p))throw new Error('bad');return p}
+function svApply(p){try{localStorage.setItem('btd_prof_backup',JSON.stringify(PROF))}catch(e){}PROF=p;saveProfile();try{hudLobby();questDot();adminUI();LB.push&&LB.push()}catch(e){}if(PROF.name)$('pnName').style.display='none';toast('✅ '+(window.__LANG==='es'?'¡Progreso cargado! Hola, ':'Progress loaded! Welcome back, ')+(PROF.name||'')+' 🎉',3)}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+(function(){const ES=()=>window.__LANG==='es',X=(a,b)=>ES()?b:a;
+ const box=document.createElement('div');box.id='saveBox';box.style.cssText='margin-top:14px;background:#0b1733;border:2px solid #3a5a9a;border-radius:14px;padding:12px';
+ const h=document.createElement('h3');h.style.margin='0 0 6px';h.textContent=X('💾 Save your progress','💾 Guarda tu progreso');box.appendChild(h);
+ const p=document.createElement('p');p.className='muted';p.style.margin='0 0 8px';p.textContent=!window.__CLS?X('Your progress is saved to your Claude account. Copy your save code to move your units to the website version (blueushproductions.github.io)!','Tu progreso se guarda en tu cuenta de Claude. ¡Copia tu código para pasar tus unidades a la versión web!'):X('On the website your units are saved on THIS device and browser only. Copy your save code (or download the save file) and keep it somewhere safe, like Notes. Use it to get your units back on any device!','En la web tus unidades se guardan solo en ESTE dispositivo y navegador. Copia tu código de guardado (o descarga el archivo) y guárdalo en Notas. ¡Úsalo para recuperar tus unidades en cualquier dispositivo!');box.appendChild(p);
+ const r1=document.createElement('div');r1.className='row';r1.style.cssText='flex-wrap:wrap;gap:8px';
+ const bCopy=document.createElement('button');bCopy.className='g';bCopy.textContent=X('📋 Copy save code','📋 Copiar código');
+ bCopy.onclick=async()=>{const c=await makeSaveCode();try{await navigator.clipboard.writeText(c);toast(X('📋 Save code copied! Paste it in Notes to keep it safe.','📋 ¡Código copiado! Pégalo en Notas para guardarlo.'),3)}catch(e){ta.value=c;ta.select();toast(X('Copy the code from the box','Copia el código de la caja'),2.5)}};
+ const bDl=document.createElement('button');bDl.className='k';bDl.textContent=X('📥 Download save file','📥 Descargar archivo');
+ bDl.onclick=async()=>{const c=await makeSaveCode();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/plain'}));a.download='Blueush_TD_save_'+(PROF.name||'player').replace(/[^A-Za-z0-9]/g,'')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(X('📥 Saved to your Files!','📥 ¡Guardado en Archivos!'),2.5)};
+ r1.appendChild(bCopy);r1.appendChild(bDl);box.appendChild(r1);
+ const h2=document.createElement('div');h2.style.cssText='font-weight:900;margin:12px 0 6px';h2.textContent=X('📤 Load a save (on a new device)','📤 Cargar partida (en otro dispositivo)');box.appendChild(h2);
+ const ta=document.createElement('textarea');ta.placeholder=X('Paste your save code here (starts with BTD1-)','Pega aquí tu código (empieza por BTD1-)');ta.style.cssText='width:100%;box-sizing:border-box;min-height:54px;border-radius:10px;border:2px solid #3a5a9a;background:#061024;color:#fff;font:600 13px monospace;padding:8px';
+ ['keydown','keyup','keypress'].forEach(t=>ta.addEventListener(t,e=>e.stopPropagation()));box.appendChild(ta);
+ const r2=document.createElement('div');r2.className='row';r2.style.cssText='flex-wrap:wrap;gap:8px;margin-top:8px';
+ let armed=0;const bLoad=document.createElement('button');bLoad.className='y';bLoad.textContent=X('📤 Load code','📤 Cargar código');
+ const load=async(code,btn)=>{let p;try{p=await readSaveCode(code)}catch(e){toast(e.message==='sig'?X('❌ That code was changed or is broken','❌ Ese código está roto o modificado'):X('❌ That is not a valid save code','❌ Ese no es un código válido'),2.5);return}
+  const cur=(PROF.units||[]).length;if(cur>3&&Date.now()-armed>4000){armed=Date.now();btn.textContent=X('⚠️ Tap again to replace this device\'s progress','⚠️ Toca otra vez para reemplazar el progreso');return}
+  armed=0;btn.textContent=X('📤 Load code','📤 Cargar código');svApply(p);closePanels()};
+ bLoad.onclick=()=>load(ta.value,bLoad);
+ const fi=document.createElement('input');fi.type='file';fi.accept='.txt,text/plain';fi.style.display='none';fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;const t=await f.text();fi.value='';load(t,bFile)};
+ const bFile=document.createElement('button');bFile.className='k';bFile.textContent=X('📂 Load save file','📂 Cargar archivo');bFile.onclick=()=>fi.click();
+ r2.appendChild(bLoad);r2.appendChild(bFile);box.appendChild(r2);box.appendChild(fi);
+ const tip=document.createElement('p');tip.className='muted';tip.style.margin='10px 0 0';tip.textContent=X('💡 iPad/iPhone tip: tap Share → "Add to Home Screen" and open the game from that icon. Safari keeps your progress much better that way.','💡 Consejo iPad/iPhone: toca Compartir → "Añadir a pantalla de inicio" y abre el juego desde ese icono. Así Safari guarda mucho mejor tu progreso.');box.appendChild(tip);
+ const card=$('pnAcct').querySelector('.card');card.insertBefore(box,card.lastElementChild);
+ // name screen: "I already have a save"
+ const nc=$('pnName').querySelector('.card');const lk=document.createElement('button');lk.className='k';lk.style.cssText='margin-top:10px;width:100%';lk.textContent=X('🔑 I already played — load my save code','🔑 Ya he jugado — cargar mi código');
+ lk.onclick=()=>{$('pnName').style.display='none';openAcct();setTimeout(()=>{ta.scrollIntoView({block:'center'});ta.focus()},300)};nc.appendChild(lk);
+})();
+setInterval(()=>{try{if(PROF&&!PROF.name&&MODE==='lobby'&&![...document.querySelectorAll('.panel')].some(p=>getComputedStyle(p).display!=='none'))$('pnName').style.display='flex'}catch(e){}},1000);
 
 /* ---------- main ---------- */
 let MODE='boot',RT=0,last=performance.now();
