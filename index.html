@@ -94,10 +94,19 @@ claude-share{--claude-height:40px;--claude-radius:14px}
 (()=>{
 const PREFIX='blueushtd-v1-';
 const MAXP=10;
-const ME='p'+Math.random().toString(36).slice(2,10);
 const qs=new URLSearchParams(location.search);
 const rawCode=(qs.get('s')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 const PUBLIC=!rawCode;
+function ssGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
+let ME=ssGet('btd_me');if(!ME||!/^p[a-z0-9]{6,12}$/.test(ME)){ME='p'+Math.random().toString(36).slice(2,10);ssSet('btd_me',ME)}
+const CKEY='btd_cls:'+rawCode;
+let CFG=null;if(!PUBLIC){try{CFG=JSON.parse(ssGet(CKEY)||'null')}catch(e){}}
+window.__LANG=(!PUBLIC&&CFG&&CFG.lang==='es')?'es':'en';
+const clsCbs=[];
+function cleanCfg(c){if(!c||typeof c!=='object')return null;const SUB=['math','english','science','geo','history'];return{on:!!c.on,lang:c.lang==='es'?'es':'en',subj:SUB.includes(c.subj)?c.subj:null,lvl:[0,1,2,3].includes(c.lvl)?c.lvl:null,t:String(c.t||'').slice(0,16),ask:Math.max(0,Math.min(1e6,c.ask|0))}}
+function applyCfg(c){c=cleanCfg(c);if(!c)return;CFG=c;ssSet(CKEY,JSON.stringify(c));if((c.lang||'en')!==window.__LANG){setTimeout(()=>location.reload(),150);return}clsCbs.forEach(f=>{try{f(c)}catch(e){}})}
+window.__CLS={get cfg(){return CFG},get me(){return ME},get isPrivate(){return !PUBLIC},get code(){return rawCode},isTeacher(){return !!(CFG&&CFG.t===ME)},canSet(){return !PUBLIC&&(!CFG||!CFG.t||CFG.t===ME)},
+ set(c){if(!this.canSet())return false;c=Object.assign({},CFG||{},c,{t:ME});if(S.connected)send({ty:'cfg',room:'lobby',cfg:c});else applyCfg(c);return true},onChange(f){clsCbs.push(f);if(CFG)setTimeout(()=>f(CFG),0)}};
 const S={mode:'idle',peer:null,conn:null,hub:null,serverId:null,label:'',pubIdx:1,connected:false,tries:0};
 window.__SRV=S;
 
@@ -140,6 +149,7 @@ function getRoom(n){n=String(n).slice(0,40);return rooms.get(n)||mkRoom(n)}
 function receive(msg){
  if(!msg||typeof msg!=='object')return;
  const r=rooms.get(msg.room);
+ if(msg.ty==='cfg'){applyCfg(msg.cfg);return}
  if(msg.ty==='peers'&&r&&Array.isArray(msg.list))r._peers(msg.list);
  else if(msg.ty==='e'&&r)r._event(msg);
 }
@@ -151,12 +161,13 @@ function mkHub(){
  const dirty=new Set();
  members.set(ME,{deliver:receive,rooms:new Map()});
  const H={
-  members,
+  members,cfg:CFG&&CFG.t?CFG:null,
   add(id,deliver){members.set(id,{deliver,rooms:new Map()})},
   remove(id){const m=members.get(id);if(!m)return;m.rooms.forEach((_,r)=>dirty.add(r));members.delete(id)},
   count(){return members.size},
   handle(from,msg){
    const m=members.get(from);if(!m||!msg||typeof msg!=='object')return;
+   if(msg.ty==='cfg'){if(PUBLIC)return;const c=cleanCfg(msg.cfg);if(!c)return;if(H.cfg&&H.cfg.t&&H.cfg.t!==from)return;c.t=from;H.cfg=c;members.forEach(o=>o.deliver({ty:'cfg',cfg:c}));return}
    const room=typeof msg.room==='string'?msg.room.slice(0,40):null;if(!room)return;
    if(msg.ty==='j'){if(!m.rooms.has(room))m.rooms.set(room,{});dirty.add(room)}
    else if(msg.ty==='l'){m.rooms.delete(room);dirty.add(room)}
@@ -219,10 +230,11 @@ function becomeHost(p){
    if(d.ty==='hi'){
     if(id)return;
     const want=String(d.me||'').replace(/[^a-z0-9]/gi,'').slice(0,16);
-    if(!want||S.hub.members.has(want)){try{c.send({ty:'bad'})}catch(e){}return}
+    if(!want||want===ME){try{c.send({ty:'bad'})}catch(e){}return}
+    if(S.hub.members.has(want)){const old=S.hub.members.get(want);S.hub.remove(want);try{old.close&&old.close()}catch(e){}}
     if(S.hub.count()>=MAXP){try{c.send({ty:'full'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);return}
-    id=want;S.hub.add(id,m=>{try{if(c.open)c.send(m)}catch(e){}});
-    try{c.send({ty:'welcome'})}catch(e){}ui();return}
+    id=want;S.hub.add(id,m=>{try{if(c.open)c.send(m)}catch(e){}});S.hub.members.get(id).close=()=>{id=null;try{c.close()}catch(e){}};
+    try{c.send({ty:'welcome'});if(S.hub.cfg)c.send({ty:'cfg',cfg:S.hub.cfg})}catch(e){}ui();return}
    if(id)S.hub.handle(id,d);
   });
   const bye=()=>{if(id&&S.hub){S.hub.remove(id);id=null;ui()}};
@@ -244,7 +256,7 @@ function becomeClient(){
    if(!d||typeof d!=='object')return;
    if(d.ty==='welcome'){ok=true;clearTimeout(to);S.mode='client';S.tries=0;setConnected(true);return}
    if(d.ty==='full'){clearTimeout(to);ok=true;return retry(true,300)}
-   if(d.ty==='bad'){clearTimeout(to);ok=true;return retry(false,1000)}
+   if(d.ty==='bad'){clearTimeout(to);ok=true;ME='p'+Math.random().toString(36).slice(2,10);ssSet('btd_me',ME);return retry(false,1000)}
    receive(d);
   });
   c.on('close',()=>{clearTimeout(to);if(S.conn===c){toastSafe('Server host left — finding a new server…');retry(false,300+Math.random()*1500)}});
@@ -318,6 +330,112 @@ window.claude={use:async n=>n==='room'?getRoom('lobby'):null};
 window.__ME=ME;
 window.addEventListener('beforeunload',()=>{try{if(S.peer)S.peer.destroy()}catch(e){}});
 setTimeout(start,300);
+})();
+
+/* Blueush Tower Defense — Spanish translation layer (used in Class Mode when the teacher picks Español) */
+(()=>{
+const LANG=window.__LANG||'en';window.__LANG=LANG;
+const D={
+'JUMP':'SALTA','RUN':'CORRE','Send':'Enviar','Skip':'Saltar','⏭ Skip':'⏭ Saltar','Next ▶':'Siguiente ▶','▶ Let\'s go!':'▶ ¡Vamos!',"Let's play! 🎮":'¡A jugar! 🎮',
+'Be nice! Bad words get hidden with ***.':'¡Sé amable! Las palabrotas se ocultan con ***.',
+'Change your gamer name. Friends see it above your head and on the leaderboard.':'Cambia tu nombre de jugador. Tus amigos lo ven sobre tu cabeza y en la tabla.',
+'Change your look! Switch to 🎥 3rd person to see yourself. Everyone sees your outfit.':'¡Cambia tu look! Usa 🎥 3ª persona para verte. Todos ven tu ropa.',
+'Fly: walk forward and look up or down to fly that way. JUMP goes up.':'Volar: camina hacia delante y mira arriba o abajo. SALTA sube.',
+'Got a secret code? Type it here!':'¿Tienes un código secreto? ¡Escríbelo aquí!',
+'Pets follow you everywhere and give you bonus coins when you win!':'¡Las mascotas te siguen y te dan monedas extra cuando ganas!',
+'Pick your gamer name. Your friends see it above your head.':'Elige tu nombre de jugador. Tus amigos lo ven sobre tu cabeza.',
+'Tap a unit to equip it (up to 5). Equipped units come with you into the match.':'Toca una unidad para equiparla (hasta 5). Las unidades equipadas vienen contigo a la partida.',
+'Your coins and units are saved to your Claude account automatically.':'Tus monedas y unidades se guardan automáticamente.',
+'move':'mover','⏭ Skip 1 wave':'⏭ Saltar 1 oleada','⏭⏭ Skip 5 waves':'⏭⏭ Saltar 5 oleadas','✔ Accept':'✔ Aceptar','✔ Redeem':'✔ Canjear','✕ Decline':'✕ Rechazar',
+'✨ Customize: write ANY power':'✨ Personalizar: escribe CUALQUIER poder','✨ DO IT!':'✨ ¡HAZLO!','🎁 Codes':'🎁 Códigos','🎒 Units':'🎒 Unidades','🎒 Your Units':'🎒 Tus unidades','🎒 YOUR UNITS':'🎒 TUS UNIDADES',
+'🎥 1st':'🎥 1ª','🎥 3rd':'🎥 3ª','🎲 ROLL — 500 🪙':'🎲 TIRAR — 500 🪙','🎲 Unit Crate':'🎲 Caja de unidades','🏁 Final wave':'🏁 Oleada final',
+'🏅 Badges (tap one to show its title above your name)':'🏅 Insignias (toca una para mostrar su título sobre tu nombre)','🏠 Back to Lobby':'🏠 Volver al lobby','🐾 Pets':'🐾 Mascotas',
+'👋 Welcome to Blueush Tower Defense!':'👋 ¡Bienvenido a Blueush Tower Defense!','👑 Admin':'👑 Admin','👑 Admin Powers':'👑 Poderes de admin','👕 Avatar':'👕 Avatar','👕 Avatar Shop':'👕 Tienda de avatar',
+'👤 My Account':'👤 Mi cuenta','💀 Kill ALL monsters (in a match)':'💀 Eliminar TODOS los monstruos (en partida)','💬 Chat':'💬 Chat','💾 Save name':'💾 Guardar nombre',
+'📜 Daily Quests':'📜 Misiones diarias','📜 Quests':'📜 Misiones','🚪 Leave':'🚪 Salir','🤝 Trade':'🤝 Cambiar','🤝 Trade request':'🤝 Petición de cambio','🤝 Trading':'🤝 Intercambios',
+'1 vs 1 · send monsters!':'1 contra 1 · ¡envía monstruos!','2x COINS · 3x SHINY CHANCE':'2x MONEDAS · 3x BRILLANTES','Collect them all!':'¡Consíguelos todos!','Do NOT enter…':'NO entres…',
+'Swap units with friends':'Cambia unidades con amigos','Equip your team':'Equipa a tu equipo','Tap to equip':'Toca para equipar','Tap = use title':'Toca = usar título',
+'Could not join friends, playing solo':'No se pudo unir, jugando solo','Equip at least 1 unit first! 🎒':'¡Equipa al menos 1 unidad! 🎒','Follow me! 🏃':'¡Sígueme! 🏃','Help me! 🆘':'¡Ayuda! 🆘','Wait for me! ⏳':'¡Espérame! ⏳',
+'Go to the lobby first':'Ve primero al lobby','Max 5 units equipped!':'¡Máximo 5 unidades equipadas!','Max 8 units per trade':'Máximo 8 unidades por cambio','Start a match first':'Empieza una partida primero','Start a match first!':'¡Empieza una partida primero!',
+'Teleport works in the lobby':'El teletransporte funciona en el lobby','The player who started the match left.':'El jugador que empezó la partida se fue.','You must keep at least 1 unit!':'¡Debes quedarte al menos 1 unidad!','Your friend left':'Tu amigo se fue',
+'Win matches to get on the board!':'¡Gana partidas para salir en la tabla!','Flying OFF':'Volar NO','🕊️ Flying ON!':'🕊️ ¡Volar SÍ!','⚔️ YOU LOST':'⚔️ PERDISTE','⚔️ YOU WIN!':'⚔️ ¡GANASTE!','✅ You already used this code!':'✅ ¡Ya usaste este código!',
+'❌ Wrong code':'❌ Código incorrecto','😢 Host left':'😢 El anfitrión se fue','🎁 SECRET CHEST FOUND! +100 🪙':'🎁 ¡COFRE SECRETO! +100 🪙','💥 BOSS DEFEATED!':'💥 ¡JEFE DERROTADO!','💀 ALL MONSTERS DESTROYED!':'💀 ¡TODOS LOS MONSTRUOS DESTRUIDOS!',
+'🤝 Trade complete!':'🤝 ¡Cambio completado!','Trade request sent!':'¡Petición de cambio enviada!','Not enough cash 💵':'No tienes dinero 💵',"Can't place there!":'¡No se puede poner ahí!','Name needs 2+ letters':'El nombre necesita 2+ letras',
+'🎉 WEEKEND EVENT 🎉':'🎉 EVENTO DE FIN DE SEMANA 🎉','🏆 TOP PLAYERS':'🏆 MEJORES JUGADORES','🏛️ UNIT MUSEUM':'🏛️ MUSEO DE UNIDADES','⚠️ ANOMALY CAVE':'⚠️ CUEVA DE LA ANOMALÍA','BLUEUSH TOWER DEFENSE':'BLUEUSH TOWER DEFENSE',
+'🎲 ROLL UNITS':'🎲 TIRAR UNIDADES','🎲 Open Crate':'🎲 Abrir caja','🎒 Equip Units':'🎒 Equipar unidades','🤝 Trade with friends':'🤝 Cambiar con amigos','🎲 Get units':'🎲 Conseguir unidades','Trade with a friend':'Cambia con un amigo',
+'Pick a friend to trade with:':'Elige un amigo para cambiar:','Waiting for them to accept…':'Esperando a que acepte…','🤝 CONFIRM TRADE':'🤝 CONFIRMAR CAMBIO','🔒 Trading needs friends online.':'🔒 Para cambiar necesitas amigos conectados.',
+'🟡 connecting…':'🟡 conectando…','⏳ connecting…':'⏳ conectando…','🔴 solo (can\'t connect)':'🔴 solo (sin conexión)','🎁 Secret codes are hidden… find them!':'🎁 Hay códigos secretos escondidos… ¡encuéntralos!',
+'✨ NEW: Shiny units (1% per roll)':'✨ NUEVO: unidades brillantes (1% por tirada)','⚔️ NEW: Versus mode (pink pad)':'⚔️ NUEVO: modo Versus (plataforma rosa)','👕 Avatar shop  ·  🐾 Pets  ·  🏅 Badges':'👕 Tienda  ·  🐾 Mascotas  ·  🏅 Insignias',
+'This is Blueush Tower Defense! Let me show you around. It takes 30 seconds.':'¡Esto es Blueush Tower Defense! Te enseño todo en 30 segundos.',
+'Drag on the LEFT side of the screen to walk. Drag on the RIGHT side to look around. RUN and JUMP buttons are on the right.':'Arrastra en el lado IZQUIERDO para caminar. Arrastra en el DERECHO para mirar. Los botones CORRE y SALTA están a la derecha.',
+'Walk to the Crate (left side of the plaza) and roll for new units. Each roll costs 500 coins.':'Ve a la Caja (izquierda de la plaza) y tira para conseguir unidades. Cada tirada cuesta 500 monedas.',
+'Walk to the Units stand (right side) and equip up to 5 units for your matches.':'Ve al puesto de Unidades (derecha) y equipa hasta 5 unidades para tus partidas.',
+'Stand on a pad (EASY, NORMAL, HARD or VERSUS) and pick a map. Friends on the same pad play with you!':'Súbete a una plataforma (FÁCIL, NORMAL, DIFÍCIL o VERSUS) y elige un mapa. ¡Tus amigos en la misma plataforma juegan contigo!',
+"Tap a unit at the bottom, then tap the grass to place it. Tap a placed unit to upgrade or sell it. Stop the monsters before they reach Blueush's house!":'Toca una unidad abajo y luego toca la hierba para ponerla. Toca una unidad puesta para mejorarla o venderla. ¡Para a los monstruos antes de que lleguen a la casa de Blueush!',
+"Do 📜 Daily Quests, explore the 🏛️ Museum, buy 🐾 Pets and 👕 outfits… and some say there's a cave that only appears sometimes… 👁️":'Haz 📜 Misiones, explora el 🏛️ Museo, compra 🐾 Mascotas y 👕 ropa… y dicen que hay una cueva que solo aparece a veces… 👁️',
+'🎉 Have fun!':'🎉 ¡Diviértete!','👑 CODE REDEEMED! Every unit + GOLDEN LUCAS + ADMIN POWERS (tap 👑 Admin at the top)!':'👑 ¡CÓDIGO CANJEADO! Todas las unidades + GOLDEN LUCAS + PODERES DE ADMIN (toca 👑 Admin arriba)!',
+'🌙 NIGHT EVENT! Only horror monsters… +50% coins if you win!':'🌙 ¡EVENTO NOCTURNO! Solo monstruos de terror… ¡+50% monedas si ganas!','👁️ FINAL BOSS: KING ANOMALY':'👁️ JEFE FINAL: KING ANOMALY',
+'🤡 BOSS: THE CREEPY CLOWN IS COMING…':'🤡 JEFE: ¡VIENE EL PAYASO TERRORÍFICO…','👁️ The cave appeared…':'👁️ La cueva apareció…','👁️ The cave is gone… for now.':'👁️ La cueva desapareció… por ahora.',
+'Abandoned Hospital':'Hospital Abandonado','Big City':'Gran Ciudad','Blood Forest':'Bosque Sangriento','Blueush Town':'Pueblo Blueush','Candy Land':'Tierra de Caramelo','Harbor Village':'Pueblo del Puerto','Haunted Graveyard':'Cementerio Embrujado',
+'Lava Mountain':'Montaña de Lava','Sunny Meadow':'Prado Soleado','Survival Island':'Isla de Supervivencia','The Void':'El Vacío',
+'EASY':'FÁCIL','NORMAL':'NORMAL','HARD':'DIFÍCIL','VERSUS':'VERSUS','Easy':'Fácil','Hard':'Difícil','in the lobby':'en el lobby',
+'🎒 All units unlocked':'🎒 Todas las unidades desbloqueadas','💀 All monsters destroyed':'💀 Todos los monstruos destruidos','🏆 Instant win!':'🏆 ¡Victoria instantánea!','⭐ All your units are MAX level':'⭐ Todas tus unidades al nivel MÁXIMO',
+'👑 Jumped to the FINAL wave!':'👑 ¡Saltaste a la oleada FINAL!','🏅 secret badge':'🏅 insignia secreta','Score: Easy win = 1 · Normal = 3 · Hard = 6':'Puntos: Fácil = 1 · Normal = 3 · Difícil = 6','Players in this server · Easy 1 · Normal 3 · Hard 6':'Jugadores en este servidor · Fácil 1 · Normal 3 · Difícil 6',
+// unit descriptions
+'Throws rocks at groups':'Lanza piedras a grupos','Splashy water shots':'Disparos de agua','Quick slingshot pebbles':'Piedras rápidas con tirachinas','Snowballs slow monsters':'Las bolas de nieve frenan monstruos','Lots of tiny paper planes':'Muchos avioncitos de papel',
+'A bit of extra cash':'Un poco de dinero extra','Bright light beam':'Rayo de luz brillante','Little burning booms':'Pequeñas explosiones de fuego','Makes nearby units hit harder':'Hace que las unidades cercanas peguen más','Long range arrows':'Flechas de largo alcance',
+'Sets monsters on fire':'Prende fuego a los monstruos','Freezing arrows':'Flechas congelantes','Very long range':'Alcance muy largo','Big cannon balls':'Grandes balas de cañón','Electric zaps jump around':'Rayos eléctricos que saltan','Boosts nearby units':'Mejora unidades cercanas',
+'Smashes the ground':'Golpea el suelo','Two blasters at once':'Dos pistolas a la vez','Cash every wave':'Dinero cada oleada','Poison clouds':'Nubes venenosas','Breathes dragon fire':'Escupe fuego de dragón','Calls down lightning':'Invoca rayos',
+'Huge damage, huge range':'Daño enorme, alcance enorme','BRRRRT! Super fast':'¡BRRRRT! Súper rápido','Lots of cash every wave':'Mucho dinero cada oleada','Big damage boost aura':'Aura de mucho daño extra','Plasma beam pierces armor':'Rayo de plasma que atraviesa armaduras',
+'Missile explosions':'Explosiones de misiles','Freezes everything':'Lo congela todo','Lightning fast sword slashes':'Espadazos rapidísimos','HUGE ground smash':'Golpe ENORME al suelo','Rains fire from the sky':'Hace llover fuego','Cosmic chain lightning':'Rayos cósmicos en cadena',
+'Railgun pierces everything':'El cañón de riel lo atraviesa todo','Massive boost for your team':'Gran mejora para tu equipo','Pulls and freezes monsters':'Atrae y congela monstruos','Dark clone of Blueush. Insane speed':'Clon oscuro de Blueush. Velocidad loca',
+'Lightning hits EVERYTHING':'Los rayos golpean TODO','Rainbow bombs':'Bombas arcoíris','Freezes time around him':'Congela el tiempo a su alrededor','Fast blaster shots':'Disparos rápidos','Freezes and slows monsters':'Congela y frena monstruos',
+'Gives cash every wave':'Da dinero cada oleada','Lightning jumps between balls':'Rayos que saltan entre monstruos','Big rocket explosions':'Grandes explosiones de cohete','Huge range, pierces armor':'Alcance enorme, atraviesa armaduras',
+'Super fast shurikens, hits 3 balls':'Shurikens súper rápidos, golpea a 3','Ground slam stuns balls around him':'Golpe al suelo que aturde alrededor','SECRET UNIT. Golden banana storm that deletes bosses':'UNIDAD SECRETA. Tormenta de plátanos dorados que borra jefes',
+'LIMITED (December). Throws exploding presents':'LIMITADA (diciembre). Lanza regalos explosivos','LIMITED (February). Shoots love arrows super fast':'LIMITADA (febrero). Flechas de amor súper rápidas','LIMITED (Spring). Egg cannon':'LIMITADA (primavera). Cañón de huevos',
+'LIMITED (Summer). Giant water waves':'LIMITADA (verano). Olas gigantes','LIMITED (Halloween). Cursed pumpkin fire':'LIMITADA (Halloween). Fuego de calabaza maldita',
+// quests & badges
+'Roll the crate once':'Tira la caja una vez','Upgrade units 10 times':'Mejora unidades 10 veces','Win on Easy':'Gana en Fácil','Win on Normal':'Gana en Normal','Win on Hard':'Gana en Difícil','Win on Easy 3 times':'Gana 3 veces en Fácil','Win on Normal 2 times':'Gana 2 veces en Normal',
+'Play 3 Hard matches':'Juega 3 partidas en Difícil','Win a match with a friend':'Gana una partida con un amigo','Win a Night Event match':'Gana una partida del Evento Nocturno','Win Hard without losing a life':'Gana en Difícil sin perder vidas','Max out a unit (Level 4)':'Sube una unidad al máximo (Nivel 4)',
+'Defeat KING ANOMALY':'Derrota a KING ANOMALY','Defeat the Creepy Clown':'Derrota al Payaso Terrorífico','First Win':'Primera victoria','Hard Hero':'Héroe Difícil','Hard Mode Hero':'Héroe del modo Difícil','Night Owl':'Búho nocturno','Night Survivor':'Superviviente nocturno',
+'Pet Lover':'Amante de mascotas','Shiny Hunter':'Cazador de brillantes','King Slayer':'Matarreyes','Clown Crusher':'Aplastapayasos','Cave Explorer':'Explorador de cuevas','Anomaly Believer':'Creyente de la Anomalía','Versus Champ':'Campeón Versus','Mythic Owner':'Dueño Mítico','Limited Legend':'Leyenda Limitada',
+'Banana Dance':'Baile del plátano',
+// monsters
+'Zombie':'Zombi','Night Spider':'Araña Nocturna','Stone Golem':'Gólem de Piedra','Skeleton Knight':'Caballero Esqueleto','Ghost':'Fantasma','Mama Slime':'Mamá Slime','Baby Slime':'Bebé Slime','Healer Bunny':'Conejo Sanador','Iron Beetle':'Escarabajo de Hierro',
+'Pumpkin Bomber':'Calabaza Bomba','Rainbow Unicorn':'Unicornio Arcoíris','CREEPY CLOWN':'PAYASO TERRORÍFICO',
+};
+const W={'Wave':'Oleada','WAVE':'OLEADA','monsters':'monstruos','monster':'monstruo','online':'en línea','players':'jugadores','player':'jugador','Starting in':'Empieza en','Upgrade':'Mejorar','Sell':'Vender','Level':'Nivel','Lv':'Nv','Need':'Necesitas','you have':'tienes',
+ 'Defeat':'Derrota a','Shiny':'Brillante','Win':'Gana','Bought':'Comprado','Next wave':'Siguiente oleada','Starts in':'Empieza en','leader picks':'el líder elige','ends in':'termina en','Next LIMITED unit':'Próxima unidad LIMITADA','LIMITED NOW':'LIMITADA AHORA',
+ 'New quests in':'Nuevas misiones en','Quests':'Misiones','Weekend':'Fin de semana','ON':'SÍ','OFF':'NO','Infinite coins':'Monedas infinitas','Infinite match cash':'Dinero infinito','Fly':'Volar','You got':'Conseguiste','CODE REDEEMED!':'¡CÓDIGO CANJEADO!',
+ 'NEW BADGE':'NUEVA INSIGNIA','Quest complete':'Misión completada','Name changed to':'Nombre cambiado a','wants to trade with you!':'¡quiere cambiar contigo!','left the match':'se fue de la partida','sent you a':'te envió un','Tap the grass to place':'Toca la hierba para poner',
+ 'Place your units!':'¡Pon tus unidades!','survived longer! You reached wave':'¡aguantó más! Llegaste a la oleada','The monsters got to Blueush\'s house on wave':'Los monstruos llegaron a la casa de Blueush en la oleada','Try again!':'¡Inténtalo otra vez!',
+ 'New monster':'Nuevo monstruo','more to find!':'¡más por encontrar!','ROLL FOR THEM':'TIRA PARA CONSEGUIRLOS','Owned by a friend':'De un amigo','Night Event bonus!':'¡Bonus Evento Nocturno!','Boosts units nearby':'Mejora unidades cercanas','damage':'daño','Damage':'Daño','Range':'Alcance','Speed':'Velocidad',
+ 'Cash per wave':'Dinero por oleada','FREE ROLL!':'¡TIRADA GRATIS!','Teleported to':'Teletransportado a','Spawned':'Aparecieron','lives':'vidas','Game speed':'Velocidad','Monsters frozen for':'Monstruos congelados','Skipped':'Saltadas','wave(s)':'oleada(s)','Jumped to wave':'Saltaste a la oleada',
+ 'VERSUS! Kill monsters to SEND them to':'¡VERSUS! Mata monstruos para ENVIÁRSELOS a','Survive longer to win!':'¡Aguanta más para ganar!','waiting for':'esperando a','You won':'Ganaste','You lost':'Perdiste','coins':'monedas','Coins':'Monedas','Back':'Volver','Close':'Cerrar','Buy':'Comprar','Owned':'Tuyo','Equipped':'Equipado','Equip':'Equipar','Wins':'Victorias','Rolls':'Tiradas','Units':'Unidades','Badges':'Insignias','Title':'Título','Name':'Nombre','Private server':'Servidor privado','Public server':'Servidor público','Server':'Servidor','waves':'oleadas','maps':'mapas','map':'mapa','Players in this server':'Jugadores en este servidor','You are the host of this server':'Eres el anfitrión de este servidor','Connected':'Conectado','Connecting…':'Conectando…','Offline':'Sin conexión'};
+const WK=Object.keys(W).sort((a,b)=>b.length-a.length).map(k=>[new RegExp('(^|[^A-Za-zÀ-ÿ])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=$|[^A-Za-zÀ-ÿ])','g'),W[k]]);
+const DK=Object.keys(D).filter(k=>k.length>5).sort((a,b)=>b.length-a.length);
+const cache=new Map();
+function tr(s){if(LANG!=='es'||typeof s!=='string'||!s||!/[A-Za-z]/.test(s))return s;const c=cache.get(s);if(c!==undefined)return c;
+ const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);let core=m[2],out;
+ if(D[core]!=null)out=D[core];
+ else{out=core;for(const k of DK){if(out.includes(k))out=out.split(k).join(D[k])}for(const [re,v] of WK)out=out.replace(re,(a,p)=>p+v)}
+ out=m[1]+out+m[3];if(cache.size>4000)cache.clear();cache.set(s,out);return out}
+window.__tr=tr;
+if(LANG!=='es')return;
+document.documentElement.lang='es';
+const CF=CanvasRenderingContext2D.prototype,of=CF.fillText,os=CF.strokeText,om=CF.measureText;
+CF.fillText=function(t,...a){return of.call(this,tr(String(t)),...a)};CF.strokeText=function(t,...a){return os.call(this,tr(String(t)),...a)};CF.measureText=function(t){return om.call(this,tr(String(t)))};
+const set=new WeakMap();
+function doNode(n){if(n.nodeType===3){const v=n.nodeValue;if(set.get(n)===v)return;const t=tr(v);set.set(n,t);if(t!==v)n.nodeValue=t}
+ else if(n.nodeType===1){if(n.tagName==='SCRIPT'||n.tagName==='STYLE'||n.isContentEditable)return;if(n.placeholder){const p=tr(n.placeholder);if(p!==n.placeholder)n.placeholder=p}if(n.title){const p=tr(n.title);if(p!==n.title)n.title=p}
+  for(const c of n.childNodes)doNode(c)}}
+function start(){doNode(document.body);new MutationObserver(ms=>{for(const mu of ms){if(mu.type==='characterData')doNode(mu.target);else mu.addedNodes.forEach(doNode)}}).observe(document.body,{subtree:true,childList:true,characterData:true})}
+if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
+D['Type a message…']='Escribe un mensaje…';D['CODE']='CÓDIGO';
+Object.assign(D,{'🌐 Servers':'🌐 Servidores','Invite friends with this code:':'Invita a tus amigos con este código:','📋 Copy invite link':'📋 Copiar enlace','🌍 Go to public servers':'🌍 Ir a servidores públicos','🔒 Make a private server':'🔒 Crear servidor privado','Join':'Entrar','Close':'Cerrar',
+'Tip: the first player in a server is the host. If the host leaves, everyone moves to a new host automatically.':'Consejo: el primer jugador de un servidor es el anfitrión. Si se va, todos pasan a otro anfitrión automáticamente.','Invite link copied!':'¡Enlace copiado!','Type the server code':'Escribe el código del servidor',
+'📢 NEWS & EVENTS':'📢 NOTICIAS Y EVENTOS','NEWS & EVENTS':'NOTICIAS Y EVENTOS','Server host left — finding a new server…':'El anfitrión se fue — buscando otro servidor…'});
+Object.assign(W,{});
 })();
 
 </script>
@@ -1616,6 +1734,7 @@ function hostAct(peer,a){const s=M.s;if(s.st==='win'||s.st==='lose')return;
  else if(a.a==='adm'){hostAdmin(peer,a.op)}
  else if(a.a==='ka'){for(const e of s.e)if(!e.dead){e.sh=0;hurt(e,1e12,true)}}
  else if(a.a==='ac'){s.cash[peer]=Math.max(s.cash[peer]|0,999999)}
+ else if(a.a==='qb'){s.qb=s.qb||{};const key=peer+':'+s.w;s.qb[key]=(s.qb[key]|0)+1;if(s.qb[key]>2)return;s.cash[peer]=(s.cash[peer]|0)+40+Math.max(1,s.w)*15}
  else if(a.a==='sk'){if(s.st==='prep'||s.st==='break')s.tm=0;else if(s.st==='wave'&&!s.spawns.length&&s.w<M.D.waves){for(const p of s.pl)s.cash[p]=(s.cash[p]|0)+20+s.w*2;startWave()}}
 }
 function doAct(a){if(M.host)hostAct(M.me,a);else NET.sendAct(a)}
@@ -2182,6 +2301,160 @@ window.__g={get M(){return M},get PROF(){return PROF},startMatch,simStep,hostAct
  NET.pres({lb:{e:mine.e,nm:mine.nm,h:mine.h,s:mine.s}});
  const rows=[mine].concat(NET.others().filter(p=>p.presence&&p.presence.lb&&p.presence.n).map(p=>{const l=p.presence.lb;return{n:String(p.presence.n).slice(0,16),e:+l.e|0,nm:+l.nm|0,h:+l.h|0,s:Math.max(0,Math.min(1e7,+l.s|0))}})).sort((a,b)=>b.s-a.s).slice(0,10);
  const k=JSON.stringify(rows);if(k!==lastKey){lastKey=k;LB.rows=rows;LB.draw()}}catch(e){}},3000)})();
+
+/* ---------- Class Mode question banks ---------- */
+/* format: "question en|question es;correct en|es;wrong1;wrong2;wrong3"  (no "|" = same in both languages) */
+const QB={
+science:[
+["How many legs does a spider have?|¿Cuántas patas tiene una araña?;8;6;4;10","Which animal gives us milk?|¿Qué animal nos da leche?;Cow|Vaca;Snake|Serpiente;Fish|Pez;Frog|Rana","What do plants need to make their food?|¿Qué necesitan las plantas para hacer su alimento?;Sunlight|Luz del sol;Darkness|Oscuridad;Plastic|Plástico;Sand|Arena","Water turns into ice when it is…|El agua se convierte en hielo cuando hace…;Very cold|Mucho frío;Very hot|Mucho calor;Windy|Viento;Sunny|Sol","Which one is a mammal?|¿Cuál es un mamífero?;Dog|Perro;Shark|Tiburón;Eagle|Águila;Lizard|Lagarto","How many seasons are in a year?|¿Cuántas estaciones tiene el año?;4;2;6;12","What do bees make?|¿Qué hacen las abejas?;Honey|Miel;Milk|Leche;Silk|Seda;Bread|Pan","Which sense do we use with our nose?|¿Qué sentido usamos con la nariz?;Smell|Olfato;Taste|Gusto;Touch|Tacto;Hearing|Oído","A baby frog is called a…|Una cría de rana se llama…;Tadpole|Renacuajo;Puppy|Cachorro;Chick|Pollito;Kitten|Gatito","Which one can fly?|¿Cuál puede volar?;Bird|Pájaro;Cow|Vaca;Snail|Caracol;Whale|Ballena"],
+["Which planet is closest to the Sun?|¿Qué planeta está más cerca del Sol?;Mercury|Mercurio;Venus;Mars|Marte;Earth|Tierra","What gas do plants give off?|¿Qué gas sueltan las plantas?;Oxygen|Oxígeno;Helium|Helio;Smoke|Humo;Carbon monoxide|Monóxido de carbono","Which organ pumps blood?|¿Qué órgano bombea la sangre?;Heart|Corazón;Lungs|Pulmones;Brain|Cerebro;Stomach|Estómago","Water boils at…|El agua hierve a…;100 °C;50 °C;0 °C;200 °C","Solid, liquid and…|Sólido, líquido y…;Gas;Wood|Madera;Metal;Ice|Hielo","Which is the largest planet?|¿Cuál es el planeta más grande?;Jupiter|Júpiter;Saturn|Saturno;Earth|Tierra;Mars|Marte","What do herbivores eat?|¿Qué comen los herbívoros?;Plants|Plantas;Meat|Carne;Rocks|Piedras;Only insects|Solo insectos","How many bones does an adult have?|¿Cuántos huesos tiene un adulto?;206;100;52;365","Which organ do we breathe with?|¿Con qué órgano respiramos?;Lungs|Pulmones;Liver|Hígado;Heart|Corazón;Kidneys|Riñones","The Moon goes around the…|La Luna gira alrededor de la…;Earth|Tierra;Sun|Sol;Mars|Marte;Stars|Estrellas"],
+["What is H₂O?|¿Qué es H₂O?;Water|Agua;Salt|Sal;Oxygen|Oxígeno;Hydrogen|Hidrógeno","The energy factory of the cell is the…|La central de energía de la célula es la…;Mitochondria|Mitocondria;Nucleus|Núcleo;Membrane|Membrana;Ribosome|Ribosoma","Which force pulls things toward the Earth?|¿Qué fuerza atrae las cosas hacia la Tierra?;Gravity|Gravedad;Magnetism|Magnetismo;Friction|Rozamiento;Electricity|Electricidad","Chemical symbol of gold?|¿Símbolo químico del oro?;Au;Go;Gd;Ag","Which blood cells fight infections?|¿Qué células de la sangre combaten infecciones?;White blood cells|Glóbulos blancos;Red blood cells|Glóbulos rojos;Platelets|Plaquetas;Neurons|Neuronas","Light travels at about…|La luz viaja a unos…;300,000 km/s|300.000 km/s;300 km/h;3,000 km/s|3.000 km/s;30 km/s","Photosynthesis happens in the…|La fotosíntesis ocurre en los…;Chloroplasts|Cloroplastos;Mitochondria|Mitocondrias;Bones|Huesos;Muscles|Músculos","A pH of 7 is…|Un pH de 7 es…;Neutral|Neutro;Very acidic|Muy ácido;Very basic|Muy básico;Radioactive|Radiactivo","Unit of force?|¿Unidad de fuerza?;Newton;Joule|Julio;Watt|Vatio;Meter|Metro","Animals without a backbone are…|Los animales sin columna vertebral son…;Invertebrates|Invertebrados;Vertebrates|Vertebrados;Mammals|Mamíferos;Reptiles"],
+["Newton's 2nd law: F = …|2ª ley de Newton: F = …;m·a;m/a;m+a;m·v²","Unit of electrical resistance?|¿Unidad de resistencia eléctrica?;Ohm|Ohmio;Volt|Voltio;Watt|Vatio;Ampere|Amperio","DNA has the shape of a…|El ADN tiene forma de…;Double helix|Doble hélice;Circle|Círculo;Cube|Cubo;Triple line|Línea triple","Avogadro's number is about…|El número de Avogadro es aproximadamente…;6.02 × 10²³;3.14 × 10⁸;9.81;1.6 × 10⁻¹⁹","Which particle has a negative charge?|¿Qué partícula tiene carga negativa?;Electron|Electrón;Proton|Protón;Neutron|Neutrón;Photon|Fotón","E = mc² was proposed by…|E = mc² la propuso…;Einstein;Newton;Darwin;Curie","Kinetic energy formula?|¿Fórmula de la energía cinética?;½·m·v²;m·g·h;m·a;P·V","Where does the Krebs cycle happen?|¿Dónde ocurre el ciclo de Krebs?;Mitochondria|Mitocondria;Nucleus|Núcleo;Ribosome|Ribosoma;Cell wall|Pared celular","Gravity on Earth is about…|La gravedad en la Tierra es de unos…;9.8 m/s²;1 m/s²;98 m/s²;3 m/s²","Who proposed natural selection?|¿Quién propuso la selección natural?;Darwin;Mendel;Pasteur;Galileo"]],
+geo:[
+["What is the capital of Spain?|¿Cuál es la capital de España?;Madrid;Barcelona;Paris|París;Rome|Roma","Which ocean is the biggest?|¿Cuál es el océano más grande?;Pacific|Pacífico;Atlantic|Atlántico;Indian|Índico;Arctic|Ártico","How many continents are there?|¿Cuántos continentes hay?;7;5;3;10","Which continent is Spain in?|¿En qué continente está España?;Europe|Europa;Asia;Africa|África;America|América","A map shows us…|Un mapa nos muestra…;Places|Lugares;Music|Música;Smells|Olores;The time|La hora","The North Pole is very…|El Polo Norte es muy…;Cold|Frío;Hot|Caliente;Sandy|Arenoso;Green|Verde","Which one is a desert?|¿Cuál es un desierto?;Sahara;Amazon|Amazonas;Alps|Alpes;Nile|Nilo","Land with water all around it is an…|Una tierra rodeada de agua es una…;Island|Isla;Mountain|Montaña;River|Río;Valley|Valle","Where does the Sun rise?|¿Por dónde sale el Sol?;East|Este;West|Oeste;North|Norte;South|Sur","Which is the biggest?|¿Qué es más grande?;A continent|Un continente;A city|Una ciudad;A town|Un pueblo;A street|Una calle"],
+["Capital of France?|¿Capital de Francia?;Paris|París;Lyon;London|Londres;Berlin|Berlín","Highest mountain in the world?|¿Montaña más alta del mundo?;Everest;Teide;Mont Blanc;Kilimanjaro","Capital of Italy?|¿Capital de Italia?;Rome|Roma;Milan|Milán;Venice|Venecia;Naples|Nápoles","Which country looks like a boot?|¿Qué país tiene forma de bota?;Italy|Italia;Chile;Portugal;Japan|Japón","The Canary Islands are in the…|Las Islas Canarias están en el…;Atlantic Ocean|Océano Atlántico;Mediterranean Sea|Mar Mediterráneo;Pacific Ocean|Océano Pacífico;Indian Ocean|Océano Índico","Biggest country in the world?|¿País más grande del mundo?;Russia|Rusia;USA|EE. UU.;China;Brazil|Brasil","Capital of Portugal?|¿Capital de Portugal?;Lisbon|Lisboa;Porto|Oporto;Madrid;Faro","Which sea is between Spain and Italy?|¿Qué mar está entre España e Italia?;Mediterranean|Mediterráneo;Red Sea|Mar Rojo;North Sea|Mar del Norte;Caribbean|Caribe","Which country has the most people?|¿Qué país tiene más habitantes?;India;Spain|España;Brazil|Brasil;Canada|Canadá","The Amazon rainforest is mostly in…|La selva amazónica está sobre todo en…;Brazil|Brasil;Egypt|Egipto;Spain|España;Australia"],
+["Capital of Australia?|¿Capital de Australia?;Canberra;Sydney|Sídney;Melbourne;Perth","Capital of Japan?|¿Capital de Japón?;Tokyo|Tokio;Osaka;Kyoto|Kioto;Seoul|Seúl","The line at 0° latitude is the…|La línea de latitud 0° es el…;Equator|Ecuador;Greenwich Meridian|Meridiano de Greenwich;Tropic of Cancer|Trópico de Cáncer;Arctic Circle|Círculo Polar Ártico","Which river flows through Seville?|¿Qué río pasa por Sevilla?;Guadalquivir;Ebro;Tajo;Duero","Mount Teide is in…|El Teide está en…;Tenerife;Mallorca;Madrid;Granada","Which continent has the most countries?|¿Qué continente tiene más países?;Africa|África;Europe|Europa;Asia;Oceania|Oceanía","Capital of Canada?|¿Capital de Canadá?;Ottawa;Toronto;Vancouver;Montreal","Which river flows through Zaragoza?|¿Qué río pasa por Zaragoza?;Ebro;Guadalquivir;Miño;Segura","Capital of Germany?|¿Capital de Alemania?;Berlin|Berlín;Munich|Múnich;Hamburg|Hamburgo;Frankfurt|Fráncfort","The Pyrenees are between Spain and…|Los Pirineos están entre España y…;France|Francia;Portugal;Italy|Italia;Morocco|Marruecos"],
+["Capital of Brazil?|¿Capital de Brasil?;Brasília|Brasilia;Rio de Janeiro|Río de Janeiro;São Paulo;Salvador","Plate tectonics explains…|La tectónica de placas explica…;Earthquakes|Los terremotos;Tides|Las mareas;Seasons|Las estaciones;Rainbows|Los arcoíris","Strait between Spain and Morocco?|¿Estrecho entre España y Marruecos?;Gibraltar;Bosphorus|Bósforo;Magellan|Magallanes;Hormuz|Ormuz","Longest river of the Iberian Peninsula?|¿Río más largo de la Península Ibérica?;Tagus|Tajo;Ebro;Duero;Guadiana","Hot dry summers and mild wet winters =|Veranos cálidos y secos, inviernos suaves y húmedos =;Mediterranean climate|Clima mediterráneo;Polar climate|Clima polar;Rainforest climate|Clima de selva;Desert climate|Clima desértico","Mount Everest is in the…|El Everest está en el…;Himalayas|Himalaya;Andes;Alps|Alpes;Rockies|Montañas Rocosas","A population pyramid with a wide base means…|Una pirámide de población con base ancha significa…;Many young people|Muchos jóvenes;Many old people|Muchos mayores;No births|Sin nacimientos;Few people|Poca gente","Capital of Egypt?|¿Capital de Egipto?;Cairo|El Cairo;Alexandria|Alejandría;Luxor;Giza","Which line divides the Earth into East and West?|¿Qué línea divide la Tierra en Este y Oeste?;Greenwich Meridian|Meridiano de Greenwich;Equator|Ecuador;Tropic of Capricorn|Trópico de Capricornio;Arctic Circle|Círculo Polar Ártico","The largest island in the world is…|La isla más grande del mundo es…;Greenland|Groenlandia;Madagascar;Iceland|Islandia;Cuba"]],
+history:[
+["Who lived in castles?|¿Quién vivía en los castillos?;Kings and queens|Reyes y reinas;Fish|Peces;Astronauts|Astronautas;Dinosaurs|Dinosaurios","Dinosaurs lived…|Los dinosaurios vivieron…;Millions of years ago|Hace millones de años;Last year|El año pasado;100 years ago|Hace 100 años;Never|Nunca","Who built the pyramids?|¿Quién construyó las pirámides?;Ancient Egyptians|Los antiguos egipcios;Vikings|Los vikingos;Astronauts|Los astronautas;Pirates|Los piratas","Before electric light people used…|Antes de la luz eléctrica la gente usaba…;Candles|Velas;Phones|Móviles;TVs|Televisores;Lasers|Láseres","Who first walked on the Moon?|¿Quién pisó la Luna primero?;Neil Armstrong;Columbus|Colón;Einstein;Cleopatra","Knights wore…|Los caballeros llevaban…;Armor|Armadura;Pajamas|Pijama;Swimsuits|Bañador;Sneakers|Zapatillas","Cave people painted on…|Los hombres de las cavernas pintaban en…;Cave walls|Paredes de cuevas;Paper|Papel;Phones|Móviles;Cars|Coches","What is a museum for?|¿Para qué sirve un museo?;To show old things|Para mostrar cosas antiguas;To sleep|Para dormir;To swim|Para nadar;To buy food|Para comprar comida","Long ago, people traveled by…|Hace mucho tiempo la gente viajaba en…;Horse|Caballo;Plane|Avión;Rocket|Cohete;Train|Tren","Who was a famous Egyptian queen?|¿Quién fue una famosa reina egipcia?;Cleopatra;Isabella|Isabel;Elsa;Frida"],
+["In 1492 Columbus reached…|En 1492 Colón llegó a…;America|América;Australia;China;India","Who painted the Mona Lisa?|¿Quién pintó la Mona Lisa?;Leonardo da Vinci;Picasso;Velázquez;Van Gogh","The Romans spoke…|Los romanos hablaban…;Latin|Latín;English|Inglés;Arabic|Árabe;Chinese|Chino","Who painted Las Meninas?|¿Quién pintó Las Meninas?;Velázquez;Goya;Dalí;Picasso","The Olympic Games began in…|Los Juegos Olímpicos empezaron en…;Ancient Greece|La antigua Grecia;Rome|Roma;China;Egypt|Egipto","Which wall was built in China?|¿Qué muralla se construyó en China?;The Great Wall|La Gran Muralla;Hadrian's Wall|Muro de Adriano;Berlin Wall|Muro de Berlín;Wall Street","The Alhambra is in…|La Alhambra está en…;Granada;Madrid;Bilbao;Valencia","The Vikings came from…|Los vikingos venían de…;Scandinavia|Escandinavia;Italy|Italia;Egypt|Egipto;Mexico|México","The Roman aqueduct is a famous monument in…|El acueducto romano es un famoso monumento de…;Segovia;Cádiz;Oviedo;Murcia","Who were Isabella and Ferdinand?|¿Quiénes fueron Isabel y Fernando?;The Catholic Monarchs|Los Reyes Católicos;Painters|Pintores;Pirates|Piratas;Scientists|Científicos"],
+["The French Revolution began in…|La Revolución Francesa empezó en…;1789;1492;1914;1969","World War I began in…|La Primera Guerra Mundial empezó en…;1914;1939;1898;1789","Who wrote Don Quixote?|¿Quién escribió El Quijote?;Cervantes;Lope de Vega;Shakespeare;Lorca","The capital of the Roman Empire was…|La capital del Imperio Romano era…;Rome|Roma;Athens|Atenas;Carthage|Cartago;Paris|París","Aztec ruler when Cortés arrived?|¿Gobernante azteca cuando llegó Cortés?;Moctezuma;Atahualpa;Pachacútec;Túpac Amaru","The printing press was invented by…|La imprenta la inventó…;Gutenberg;Edison;Tesla;Galileo","The Berlin Wall fell in…|El Muro de Berlín cayó en…;1989;1945;1961;2001","In 1492 the Reconquista ended with the taking of…|En 1492 la Reconquista terminó con la toma de…;Granada;Toledo;Córdoba;Sevilla","Who was the first to sail around the world (expedition)?|¿Qué expedición dio la primera vuelta al mundo?;Magellan–Elcano|Magallanes–Elcano;Columbus|Colón;Marco Polo;Cook","The Middle Ages came after the…|La Edad Media vino después de…;Fall of Rome|La caída de Roma;World War II|La Segunda Guerra Mundial;Renaissance|El Renacimiento;Industrial Revolution|La Revolución Industrial"],
+["World War II ended in…|La Segunda Guerra Mundial terminó en…;1945;1939;1918;1950","The current Spanish Constitution is from…|La Constitución española actual es de…;1978;1931;1812;1992","The Industrial Revolution began in…|La Revolución Industrial empezó en…;Great Britain|Gran Bretaña;Spain|España;Japan|Japón;Russia|Rusia","The Cold War was mainly between…|La Guerra Fría fue sobre todo entre…;USA and USSR|EE. UU. y la URSS;Spain and France|España y Francia;China and Japan|China y Japón;UK and Germany|Reino Unido y Alemania","Years of the Spanish Civil War?|¿Años de la Guerra Civil española?;1936–1939;1914–1918;1808–1814;1898–1902","First emperor of Rome?|¿Primer emperador de Roma?;Augustus|Augusto;Julius Caesar|Julio César;Nero|Nerón;Constantine|Constantino","The Renaissance began in…|El Renacimiento empezó en…;Italy|Italia;England|Inglaterra;Spain|España;Russia|Rusia","Spain joined the EEC (now EU) in…|España entró en la CEE (hoy UE) en…;1986;1978;1992;2002","The Russian Revolution was in…|La Revolución Rusa fue en…;1917;1789;1848;1945","The 'Disaster of 98' meant Spain lost…|El 'Desastre del 98' supuso que España perdiera…;Cuba and the Philippines|Cuba y Filipinas;Gibraltar;Portugal;The Canaries|Canarias"]],
+english_en:[
+["Which word is an animal?;Cat;Blue;Run;Happy","Opposite of \"hot\"?;Cold;Warm;Big;Fast","Which is spelled correctly?;Friend;Freind;Frend;Frined","How many letters are in the alphabet?;26;24;28;30","Plural of \"dog\"?;Dogs;Doges;Dog's;Doggs","Which word rhymes with \"cat\"?;Hat;Dog;Cup;Sun","Which one is a color?;Green;Chair;Jump;Seven","Which word starts with a vowel?;Apple;Ball;Tree;Dog","Which word is a number?;Eight;Eat;Egg;Ear","Opposite of \"happy\"?;Sad;Glad;Funny;Big"],
+["Past tense of \"go\"?;Went;Goed;Gone;Going","Which is an adjective?;Beautiful;Quickly;Run;Under","Plural of \"child\"?;Children;Childs;Childes;Childrens","Synonym of \"big\"?;Large;Tiny;Short;Thin","___ going to school. (their/there/they're);They're;Their;There;Theyre","Which is a verb?;Swim;Blue;Happy;Table","Plural of \"mouse\"?;Mice;Mouses;Mices;Meese","Opposite of \"ancient\"?;Modern;Old;Antique;Past","Which sentence has correct capitals?;I live in Madrid.;i live in madrid.;I Live In madrid.;i live in Madrid.","A word for a person, place or thing is a…;Noun;Verb;Adverb;Adjective"],
+["Which sentence is correct?;She doesn't like apples.;She don't like apples.;She not like apples.;She doesn't likes apples.","Past participle of \"write\"?;Written;Wrote;Writed;Writen","Words that sound the same but mean different things are…;Homophones;Synonyms;Antonyms;Adverbs","\"The wind whispered\" is an example of…;Personification;Simile;Rhyme;Alliteration","Which is an adverb?;Quickly;Quick;Quickness;Quicker","Comparative of \"good\"?;Better;Gooder;Best;More good","Who wrote Romeo and Juliet?;Shakespeare;Dickens;Orwell;Tolkien","\"As brave as a lion\" is a…;Simile;Metaphor;Hyperbole;Pun","Which word is a pronoun?;They;Run;Blue;Under","\"Sally sells seashells\" is an example of…;Alliteration;Simile;Irony;Metaphor"],
+["If I ___ you, I would study.;were;was;am;be","Which is a conjunction?;Although;Quickly;Beneath;Happiness","Passive: \"The cake ___ by Tom.\";was eaten;ate;has eat;eating","Author of \"1984\"?;George Orwell;Aldous Huxley;Jane Austen;Mark Twain","\"Ubiquitous\" means…;Found everywhere;Very rare;Very angry;Very old","Which sentence uses a gerund as subject?;Swimming is fun.;I swim daily.;Swim now!;She swam.","Neither of them ___ ready.;is;are;were;be","Exaggerating for effect is called…;Hyperbole;Irony;Simile;Onomatopoeia","\"Benevolent\" means…;Kind;Cruel;Lazy;Loud","Which word is spelled correctly?;Necessary;Neccessary;Necesary;Neccesary"]],
+english_es:[
+["¿Cómo se dice \"perro\" en inglés?;Dog;Cat;Bird;Fish","¿Cómo se dice \"rojo\" en inglés?;Red;Blue;Green;Yellow","¿Qué significa \"apple\"?;Manzana;Pera;Plátano;Uva","¿Cómo se dice \"tres\" en inglés?;Three;Two;Four;Tree","¿Qué significa \"house\"?;Casa;Caballo;Coche;Mesa","¿Cómo se dice \"gato\" en inglés?;Cat;Dog;Cow;Duck","¿Qué significa \"big\"?;Grande;Pequeño;Rápido;Bonito","¿Cómo se dice \"hola\" en inglés?;Hello;Goodbye;Thanks;Please","¿Qué significa \"sun\"?;Sol;Luna;Lluvia;Nube","¿Cómo se dice \"azul\" en inglés?;Blue;Black;Brown;Pink"],
+["¿Qué significa \"Thursday\"?;Jueves;Martes;Sábado;Domingo","Completa: \"She ___ a teacher.\";is;are;am;be","¿Cómo se dice \"biblioteca\" en inglés?;Library;Bookshop;Librery;Bibliotec","¿Qué significa \"always\"?;Siempre;Nunca;A veces;Pronto","Plural de \"child\";Children;Childs;Childes;Childrens","¿Cómo se dice \"cocina\" (la habitación)?;Kitchen;Chicken;Cooker;Bathroom","Completa: \"I ___ football every Saturday.\";play;plays;playing;to play","¿Qué significa \"weather\"?;El tiempo (clima);Si;Mientras;Agua","¿Qué significa \"Wednesday\"?;Miércoles;Lunes;Viernes;Jueves","Completa: \"They ___ got a dog.\";have;has;is;are"],
+["Pasado de \"buy\";Bought;Buyed;Brought;Buy","¿Qué significa \"actually\"?;En realidad;Actualmente;Activamente;Ahora mismo","Completa: \"I have lived here ___ 2015.\";since;for;from;during","¿Cómo se dice \"embarazada\" en inglés?;Pregnant;Embarrassed;Ashamed;Married","Completa: \"There aren't ___ apples.\";any;some;much;a","Pasado de \"think\";Thought;Thinked;Taught;Thank","¿Qué significa \"library\"?;Biblioteca;Librería;Libro;Laboratorio","Comparativo de \"bad\";Worse;Badder;Worst;More bad","Completa: \"She is ___ than me.\";taller;more tall;tallest;the tallest","¿Qué significa \"carpet\"?;Alfombra;Carpeta;Carpa;Cartera"],
+["Completa: \"If I ___ rich, I would travel.\";were;am;will be;be","Pasiva: \"The book ___ by Cervantes.\";was written;wrote;has write;writing","¿Qué significa \"to look forward to\"?;Tener ganas de;Mirar hacia delante;Buscar;Cuidar","Completa: \"She ___ for two hours when I called.\";had been studying;has studied;studies;is studying","¿Qué significa \"eventually\"?;Finalmente;Eventualmente;A veces;Quizás","Estilo indirecto: He said \"I am tired\" → He said he ___ tired.;was;is;be;been","¿Qué significa \"to run out of\"?;Quedarse sin;Salir corriendo;Escapar de;Correr fuera","Completa: \"You ___ smoke here. It's forbidden.\";mustn't;don't have to;needn't;can","¿Qué significa \"sensible\"?;Sensato;Sensible;Sensitivo;Sentimental","Completa: \"I wish I ___ more time.\";had;have;will have;having"]]};
+function mathQ(l){const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pk=a=>a[Math.floor(Math.random()*a.length)];let q,a,alts=null;
+ if(l===0){const t=r(0,3);if(t===0){const x=r(1,12),y=r(1,9);q=`${x} + ${y}`;a=x+y}else if(t===1){const x=r(5,20),y=r(1,x);q=`${x} − ${y}`;a=x-y}else if(t===2){const x=r(1,10),y=pk([2,5,10]);q=`${x} × ${y}`;a=x*y}else{const x=r(10,60),y=r(1,9)*10;q=`${x} + ${y}`;a=x+y}}
+ else if(l===1){const t=r(0,4);if(t===0){const x=r(2,12),y=r(2,12);q=`${x} × ${y}`;a=x*y}else if(t===1){const y=r(2,12),a0=r(2,12);q=`${y*a0} ÷ ${y}`;a=a0}else if(t===2){const d=pk([2,4,5,10]),n=d*r(2,12);q=ES()?`1/${d} de ${n}`:`1/${d} of ${n}`;a=n/d}else if(t===3){const x=r(120,780),y=r(50,220);q=`${x} + ${y}`;a=x+y}else{const x=r(2,9)*.5,y=r(1,9)*.1;q=`${x} + ${y.toFixed(1)}`;a=+(x+y).toFixed(1)}}
+ else if(l===2){const t=r(0,4);if(t===0){const x=r(-12,-1),y=r(-9,15);q=`(${x}) + ${y<0?'('+y+')':y}`;a=x+y}else if(t===1){const p=pk([10,20,25,50]),n=r(2,20)*20;q=ES()?`${p}% de ${n}`:`${p}% of ${n}`;a=n*p/100}else if(t===2){const x=r(1,12),m=r(2,9),b=r(1,20);q=ES()?`Resuelve: ${m}x + ${b} = ${m*x+b}`:`Solve: ${m}x + ${b} = ${m*x+b}`;a=x;alts=[x+1,x-1,x+2]}else if(t===3){const n=r(2,15);q=`${n}²`;a=n*n}else{const n=r(2,13);q=`√${n*n}`;a=n}}
+ else{const t=r(0,4);if(t===0){const k=r(2,10);q=`log₂(${2**k})`;a=k}else if(t===1){const c=r(2,9),n=r(2,5),sp=k=>k===1?'':'⁰¹²³⁴⁵'[k];q=(ES()?'Derivada de ':'Derivative of ')+c+'x'+sp(n);a=(c*n)+'x'+sp(n-1);alts=[c+'x'+sp(n-1),(c*n)+'x'+sp(n),(c*(n+1))+'x'+sp(n-1)]}
+  else if(t===2){const T=[['sin 30°','0.5',['1','0','√3/2']],['cos 60°','0.5',['1','0','√2/2']],['sin 90°','1',['0','0.5','−1']],['cos 0°','1',['0','0.5','−1']],['tan 45°','1',['0','√3','0.5']]];const e=pk(T);q=e[0];a=e[1];alts=e[2]}
+  else if(t===3){const x1=r(1,6),x2=r(1,6);const b=x1+x2,c=x1*x2;q=ES()?`Suma de las raíces de x² − ${b}x + ${c} = 0`:`Sum of the roots of x² − ${b}x + ${c} = 0`;a=b}
+  else{const a0=r(2,5),x=r(2,6),b=r(1,9);q=`f(x) = ${a0}x² + ${b} → f(${x})`;a=a0*x*x+b}}
+ if(!alts){const s=new Set();const step=Math.max(1,Math.round(Math.abs(+a)*.1));let g=0;while(s.size<3&&g<40){g++;const d=(Math.random()<.5?-1:1)*(1+Math.floor(Math.random()*3))*step*(Number.isInteger(+a)?1:.1);let v=+(+a+d).toFixed(1);if(l===0&&v<0)continue;if(v!==+a)s.add(v)}alts=[...s]}
+ return{q:q+(/Solve|Resuelve/.test(q)?'  →  x = ?':/= 0$/.test(q)?'  →  ?':' = ?'),a:String(a),w:alts.map(String).slice(0,3)}}
+function makeQ(subj,lvl){if(subj==='math')return mathQ(lvl);const bank=subj==='english'?(ES()?QB.english_es:QB.english_en):QB[subj];const arr=bank[Math.max(0,Math.min(3,lvl|0))];
+ CLS.used=CLS.used||{};const key=subj+lvl;let used=CLS.used[key]||(CLS.used[key]=[]);if(used.length>=arr.length)used.length=0;let i;do{i=Math.floor(Math.random()*arr.length)}while(used.includes(i));used.push(i);
+ const pick=s=>{const p=s.split('|');return ES()&&p[1]!=null?p[1]:p[0]};const parts=arr[i].split(';');return{q:pick(parts[0]),a:pick(parts[1]),w:parts.slice(2).map(pick)}}
+
+/* ---------- Class Mode (for teachers) ---------- */
+const CLS={cfg:null,on:false,ok:0,n:0,lastW:0,lastAsk:null,open:null,qOpen:false};
+const ES=()=>window.__LANG==='es';const LX=(en,es)=>ES()?es:en;
+const SUBJ={math:['➗','Math','Matemáticas','#ff4d5e','#b3122a'],english:['📖','English','Inglés','#2f8cff','#1453b3'],science:['🔬','Science','Ciencias','#22c55e','#127a38'],geo:['🌍','Geography','Geografía','#ffb020','#b36b00'],history:['🏛️','History','Historia','#a855f7','#6b21a8']};
+const LVLS=[['🐣','Grades 1–3','1º–3º Primaria'],['📗','Grades 4–6','4º–6º Primaria'],['🎒','Grades 7–9','1º–3º ESO'],['🎓','Grades 10–12','4º ESO y Bachillerato']];
+const subjName=k=>SUBJ[k]?(ES()?SUBJ[k][2]:SUBJ[k][1]):'';const lvlName=l=>LVLS[l]?(ES()?LVLS[l][2]:LVLS[l][1]):'';
+try{const sv=JSON.parse(sessionStorage.getItem('btd_clsscore:'+((window.__CLS&&__CLS.code)||''))||'null');if(sv){CLS.ok=sv[0]|0;CLS.n=sv[1]|0}}catch(e){}
+function clsSave(){try{sessionStorage.setItem('btd_clsscore:'+__CLS.code,JSON.stringify([CLS.ok,CLS.n]))}catch(e){}}
+(function(){const st=document.createElement('style');st.textContent=`
+#clsOv{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#2a4fa8ee,#0b1533f2 60%);font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#fff;overflow:auto;padding:16px}
+#clsOv .wrap{width:min(860px,96vw);text-align:center;animation:clsIn .35s ease}
+@keyframes clsIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+#clsOv h1{font-size:clamp(26px,5vw,44px);margin:4px 0 2px;font-weight:900;text-shadow:0 4px 0 #0006}
+#clsOv .sub{color:#bcd3ff;font-size:clamp(15px,2.4vw,19px);margin-bottom:18px;font-weight:700}
+#clsOv .steps{display:flex;gap:8px;justify-content:center;margin-bottom:14px}#clsOv .steps i{width:38px;height:8px;border-radius:9px;background:#ffffff33}#clsOv .steps i.on{background:#ffd23f}
+#clsOv .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#clsOv .cardx{border:0;border-radius:22px;padding:20px 10px 16px;color:#fff;cursor:pointer;font-weight:900;font-size:clamp(18px,2.6vw,24px);box-shadow:0 7px 0 var(--d),0 12px 24px #0006;background:linear-gradient(160deg,var(--c),var(--d));transition:transform .12s;display:flex;flex-direction:column;align-items:center;gap:6px}
+#clsOv .cardx:active{transform:translateY(5px);box-shadow:0 2px 0 var(--d)}#clsOv .cardx .em{font-size:clamp(42px,8vw,64px);filter:drop-shadow(0 4px 0 #0004)}#clsOv .cardx small{font-size:13px;opacity:.85;font-weight:700}
+#clsOv .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+#clsOv .bt{border:0;border-radius:14px;padding:12px 16px;font-weight:900;font-size:16px;color:#fff;cursor:pointer;box-shadow:0 4px 0 #0005}
+#clsOv .chip{display:inline-block;background:#ffffff1f;border-radius:30px;padding:6px 14px;margin:3px;font-weight:800}
+#clsOv table{width:100%;border-collapse:collapse;margin-top:10px;font-size:16px}#clsOv td,#clsOv th{padding:8px 6px;border-bottom:1px solid #ffffff1a;text-align:left}#clsOv th{color:#9fb6d8;font-size:13px}
+#clsOv .bar{height:10px;border-radius:9px;background:#ffffff22;overflow:hidden;min-width:60px}#clsOv .bar b{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#a3e635)}
+#clsOv .code{font-size:34px;letter-spacing:5px;color:#ffd23f;font-weight:900}
+#clsQ{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:250;width:min(620px,95vw);background:linear-gradient(#18306a,#0d1a3d);border:4px solid #fff;border-radius:22px;padding:12px;color:#fff;font-family:-apple-system,Segoe UI,Arial,sans-serif;box-shadow:0 14px 40px #000a;display:none;animation:clsIn .3s ease}
+#clsQ .top{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:14px;margin-bottom:6px}
+#clsQ .qq{font-size:clamp(20px,4vw,28px);font-weight:900;text-align:center;margin:6px 4px 10px;line-height:1.2}
+#clsQ .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#clsQ .op{border:0;border-radius:14px;padding:14px 8px;color:#fff;font-weight:900;font-size:clamp(15px,2.8vw,20px);cursor:pointer;box-shadow:0 5px 0 #0006;display:flex;align-items:center;gap:8px;min-height:58px;text-align:left}
+#clsQ .op i{font-style:normal;font-size:22px;width:26px;text-align:center}
+#clsQ .op.ok{outline:5px solid #fff;filter:brightness(1.15)}#clsQ .op.no{opacity:.35}
+#clsQ .tm{height:8px;border-radius:9px;background:#ffffff22;overflow:hidden;margin-top:9px}#clsQ .tm b{display:block;height:100%;background:#ffd23f;width:100%}
+#clsQ .res{text-align:center;font-weight:900;font-size:20px;margin-top:8px;min-height:24px}
+#clsBtn{background:linear-gradient(#ffb020,#e07b00)!important;box-shadow:0 4px 0 #8a4a00!important}`;document.head.appendChild(st)})();
+const clsOv=document.createElement('div');clsOv.id='clsOv';document.body.appendChild(clsOv);
+const clsQ=document.createElement('div');clsQ.id='clsQ';document.body.appendChild(clsQ);
+[clsOv,clsQ].forEach(el=>['touchstart','touchmove','touchend','pointerdown','mousedown','keydown','wheel'].forEach(t=>el.addEventListener(t,e=>e.stopPropagation(),{passive:true})));
+const clsBtn=document.createElement('button');clsBtn.id='clsBtn';clsBtn.className='k';clsBtn.style.display='none';
+['touchstart','pointerdown','mousedown'].forEach(t=>clsBtn.addEventListener(t,e=>e.stopPropagation()));
+clsBtn.onclick=e=>{e.stopPropagation();if(!window.__CLS)return;const c=__CLS.cfg;if(__CLS.isTeacher()&&c&&c.on){if(!c.subj)clsSetup(2);else if(c.lvl==null)clsSetup(3);else clsDash()}else if(c&&c.on&&c.subj)clsInfo();else if(__CLS.canSet())clsSetup(1)};
+{const col=$('codeBtn');if(col)col.appendChild(clsBtn)}
+function clsH(tag,css,txt,cls){const e=document.createElement(tag);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function clsShow(build){clsOv.innerHTML='';const w=clsH('div',null,null,'wrap');build(w);clsOv.appendChild(w);clsOv.style.display='flex';CLS.open=build}
+function clsClose(){clsOv.style.display='none';CLS.open=null}
+function clsSteps(w,n){const s=clsH('div',null,null,'steps');for(let i=1;i<=3;i++){const b=clsH('i');if(i<=n)b.className='on';s.appendChild(b)}w.appendChild(s)}
+function clsCard(em,label,small,c,d,fn){const b=clsH('button',null,null,'cardx');b.style.setProperty('--c',c);b.style.setProperty('--d',d);b.appendChild(clsH('div',null,em,'em'));b.appendChild(clsH('div',null,label));if(small)b.appendChild(clsH('small',null,small));b.onclick=()=>{try{sfx('up')}catch(e){}fn()};return b}
+function clsBt(txt,bg,fn){const b=clsH('button','background:'+bg,txt,'bt');b.onclick=fn;return b}
+function clsSetup(step){
+ if(step===1)clsShow(w=>{clsSteps(w,1);w.appendChild(clsH('h1',null,'🏫 Class Mode · Modo Clase'));w.appendChild(clsH('div',null,'Choose the class language · Elige el idioma de la clase','sub'));
+  const g=clsH('div',null,null,'grid');g.style.gridTemplateColumns='1fr 1fr';
+  g.appendChild(clsCard('🇬🇧','English','Everything in English','#2f8cff','#1453b3',()=>clsPickLang('en')));
+  g.appendChild(clsCard('🇪🇸','Español','Todo en español','#ff4d5e','#b3122a',()=>clsPickLang('es')));w.appendChild(g);
+  const r=clsH('div',null,null,'row');r.appendChild(clsBt('✕ Cancel · Cancelar','#44506a',clsClose));w.appendChild(r);
+  w.appendChild(clsH('div','color:#9fb6d8;font-size:13px;margin-top:12px','Everyone in this private server will play in the language you choose. · Todos en este servidor privado jugarán en el idioma que elijas.'))});
+ if(step===2)clsShow(w=>{clsSteps(w,2);w.appendChild(clsH('h1',null,LX('📚 Pick a subject','📚 Elige una asignatura')));w.appendChild(clsH('div',null,LX('Questions will pop up during every wave','Saldrán preguntas en cada oleada'),'sub'));
+  const g=clsH('div',null,null,'grid');for(const k in SUBJ){const s=SUBJ[k];g.appendChild(clsCard(s[0],ES()?s[2]:s[1],null,s[3],s[4],()=>{__CLS.set({on:true,subj:k});CLS.pS=k;clsSetup(3)}))}w.appendChild(g);
+  const r=clsH('div',null,null,'row');r.appendChild(clsBt(LX('🌐 Change language','🌐 Cambiar idioma'),'#44506a',()=>clsSetup(1)));w.appendChild(r)});
+ if(step===3)clsShow(w=>{clsSteps(w,3);const c=Object.assign({},__CLS.cfg||{});if(!c.subj&&CLS.pS)c.subj=CLS.pS;w.appendChild(clsH('h1',null,LX('🎓 Pick the level','🎓 Elige el nivel')));w.appendChild(clsH('div',null,(SUBJ[c.subj]?SUBJ[c.subj][0]+' '+subjName(c.subj):''),'sub'));
+  const g=clsH('div',null,null,'grid');const cols=[['#22c55e','#127a38'],['#2f8cff','#1453b3'],['#ffb020','#b36b00'],['#a855f7','#6b21a8']];
+  LVLS.forEach((L,i)=>g.appendChild(clsCard(L[0],ES()?L[2]:L[1],null,cols[i][0],cols[i][1],()=>{__CLS.set({on:true,lvl:i});CLS.pL=i;clsReady()})));w.appendChild(g);
+  const r=clsH('div',null,null,'row');r.appendChild(clsBt(LX('◀ Back','◀ Atrás'),'#44506a',()=>clsSetup(2)));w.appendChild(r)});
+}
+function clsPickLang(l){__CLS.set({on:true,lang:l,subj:null,lvl:null});if(l===(window.__LANG||'en'))clsSetup(2);else clsShow(w=>{w.appendChild(clsH('h1',null,l==='es'?'🇪🇸 Cambiando a español…':'🇬🇧 Switching to English…'));w.appendChild(clsH('div',null,'⏳','sub'))})}
+function clsReady(){clsShow(w=>{const c=Object.assign({},__CLS.cfg||{});if(!c.subj&&CLS.pS)c.subj=CLS.pS;if(c.lvl==null&&CLS.pL!=null)c.lvl=CLS.pL;w.appendChild(clsH('div','font-size:80px','🎉'));w.appendChild(clsH('h1',null,LX('Class is ready!','¡La clase está lista!')));
+ const ch=clsH('div',null,null,'sub');ch.appendChild(clsH('span',null,(SUBJ[c.subj]||[''])[0]+' '+subjName(c.subj),'chip'));ch.appendChild(clsH('span',null,lvlName(c.lvl),'chip'));ch.appendChild(clsH('span',null,ES()?'🇪🇸 Español':'🇬🇧 English','chip'));w.appendChild(ch);
+ w.appendChild(clsH('div','font-weight:800;margin-top:6px',LX('Students join with this code:','Los alumnos entran con este código:')));w.appendChild(clsH('div',null,__CLS.code,'code'));
+ const r=clsH('div',null,null,'row');r.appendChild(clsBt(LX('📋 Copy invite link','📋 Copiar enlace'),'#2f8cff',clsCopy));r.appendChild(clsBt(LX('👩‍🏫 Open teacher panel','👩‍🏫 Abrir panel del profe'),'#22c55e',clsDash));w.appendChild(r)})}
+function clsCopy(){const link=location.origin+location.pathname+'?s='+__CLS.code;try{navigator.clipboard.writeText(link).then(()=>toast(LX('Invite link copied!','¡Enlace copiado!'),1.6))}catch(e){prompt('Link:',link)}}
+function clsStudents(){const rows=[];try{for(const p of NET.others()){const pr=p.presence||{};if(!pr.n)continue;const q=Array.isArray(pr.cq)?pr.cq:[0,0];rows.push({n:String(pr.n).slice(0,16),ok:q[0]|0,t:q[1]|0,inm:!!pr.inm})}}catch(e){}rows.sort((a,b)=>b.ok-a.ok||a.n.localeCompare(b.n));return rows}
+function clsDash(){const build=w=>{const c=__CLS.cfg||{};w.style.textAlign='left';
+ const hd=clsH('div','display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap');hd.appendChild(clsH('h1','margin:0',LX('👩‍🏫 Teacher panel','👩‍🏫 Panel del profe')));const x=clsBt('✕','#44506a',clsClose);hd.appendChild(x);w.appendChild(hd);
+ const ch=clsH('div','margin:8px 0');ch.appendChild(clsH('span',null,(SUBJ[c.subj]||[''])[0]+' '+subjName(c.subj),'chip'));ch.appendChild(clsH('span',null,lvlName(c.lvl),'chip'));ch.appendChild(clsH('span',null,ES()?'🇪🇸 Español':'🇬🇧 English','chip'));ch.appendChild(clsH('span','color:#ffd23f',LX('Code: ','Código: ')+__CLS.code,'chip'));w.appendChild(ch);
+ const rows=clsStudents();const tb=clsH('table');const tr0=clsH('tr');[LX('Student','Alumno'),'✅',LX('Answered','Respondidas'),'%',''].forEach(t=>tr0.appendChild(clsH('th',null,t)));tb.appendChild(tr0);
+ if(!rows.length){const tr=clsH('tr');const td=clsH('td','color:#9fb6d8',LX('No students yet. Share the code '+__CLS.code+' or the invite link!','Aún no hay alumnos. ¡Comparte el código '+__CLS.code+' o el enlace!'));td.colSpan=5;tr.appendChild(td);tb.appendChild(tr)}
+ rows.forEach((r,i)=>{const tr=clsH('tr');tr.appendChild(clsH('td','font-weight:900',(i<3&&r.ok?['🥇','🥈','🥉'][i]+' ':'')+r.n+(r.inm?' 🎮':'')));tr.appendChild(clsH('td','font-weight:900;color:#4cff6a',String(r.ok)));tr.appendChild(clsH('td',null,String(r.t)));const pc=r.t?Math.round(r.ok/r.t*100):0;tr.appendChild(clsH('td',null,r.t?pc+'%':'–'));const td=clsH('td');const bar=clsH('div',null,null,'bar');const b=clsH('b');b.style.width=pc+'%';bar.appendChild(b);td.appendChild(bar);tr.appendChild(td);tb.appendChild(tr)});
+ w.appendChild(tb);
+ const r=clsH('div',null,null,'row');r.style.justifyContent='flex-start';
+ r.appendChild(clsBt(LX('🧠 Ask everyone a question now','🧠 Preguntar a todos ahora'),'#22c55e',()=>{__CLS.set({ask:((__CLS.cfg||{}).ask|0)+1});toast(LX('🧠 Question sent to everyone!','🧠 ¡Pregunta enviada a todos!'),1.6)}));
+ r.appendChild(clsBt(LX('📚 Subject','📚 Asignatura'),'#2f8cff',()=>clsSetup(2)));r.appendChild(clsBt(LX('🎓 Level','🎓 Nivel'),'#a855f7',()=>clsSetup(3)));r.appendChild(clsBt(LX('🌐 Language','🌐 Idioma'),'#ffb020',()=>clsSetup(1)));
+ r.appendChild(clsBt(LX('📋 Invite link','📋 Enlace'),'#44506a',clsCopy));r.appendChild(clsBt(LX('⛔ End class','⛔ Terminar clase'),'#d6453d',()=>{__CLS.set({on:false});clsClose()}));w.appendChild(r);
+ w.appendChild(clsH('div','color:#9fb6d8;font-size:13px;margin-top:10px',LX('Students get a question at the start of every wave. Right answers give bonus cash and coins. Chat is limited to quick messages during class.','Los alumnos reciben una pregunta al empezar cada oleada. Las respuestas correctas dan dinero y monedas extra. Durante la clase solo hay mensajes rápidos.')))};
+ clsShow(build);clearInterval(CLS.dashIv);CLS.dashIv=setInterval(()=>{if(CLS.open===build&&clsOv.style.display==='flex')clsShow(build);else clearInterval(CLS.dashIv)},2000)}
+function clsInfo(){clsShow(w=>{const c=__CLS.cfg||{};w.appendChild(clsH('div','font-size:70px',(SUBJ[c.subj]||['🏫'])[0]));w.appendChild(clsH('h1',null,LX('🏫 Class time!','🏫 ¡Hora de clase!')));
+ const ch=clsH('div',null,null,'sub');ch.appendChild(clsH('span',null,subjName(c.subj),'chip'));ch.appendChild(clsH('span',null,lvlName(c.lvl),'chip'));w.appendChild(ch);
+ w.appendChild(clsH('div','font-size:22px;font-weight:900;margin:8px 0',LX('Your score: ','Tu puntuación: ')+'✅ '+CLS.ok+' / '+CLS.n));
+ w.appendChild(clsH('div','color:#bcd3ff;font-weight:700',LX('Answer questions during matches to earn bonus cash 💵 and coins 🪙!','¡Responde preguntas en las partidas para ganar dinero 💵 y monedas 🪙!')));
+ const r=clsH('div',null,null,'row');r.appendChild(clsBt(LX('🧠 Practice question','🧠 Pregunta de práctica'),'#22c55e',()=>{clsClose();clsAsk()}));r.appendChild(clsBt(LX('OK','Vale'),'#2f8cff',clsClose));w.appendChild(r)})}
+/* ---- questions ---- */
+function clsAsk(){const c=__CLS.cfg;if(!c||!c.on||!c.subj||c.lvl==null||CLS.qOpen)return;const Q=makeQ(c.subj,c.lvl);CLS.qOpen=true;
+ const opts=[{t:Q.a,ok:1}].concat(Q.w.map(t=>({t,ok:0}))).sort(()=>Math.random()-.5);const S=SUBJ[c.subj];
+ clsQ.innerHTML='';clsQ.style.borderColor=S[3];const top=clsH('div',null,null,'top');top.appendChild(clsH('span','background:'+S[3]+';padding:4px 10px;border-radius:20px',S[0]+' '+subjName(c.subj)));top.appendChild(clsH('span',null,'✅ '+CLS.ok+' / '+CLS.n));clsQ.appendChild(top);
+ clsQ.appendChild(clsH('div',null,Q.q,'qq'));const ops=clsH('div',null,null,'ops');const COL=[['#e21b3c','▲'],['#1368ce','◆'],['#d89e00','●'],['#26890c','■']];const bts=[];
+ opts.forEach((o,i)=>{const b=clsH('button','background:'+COL[i][0],null,'op');b.appendChild(clsH('i',null,COL[i][1]));b.appendChild(clsH('span',null,o.t));b.onclick=()=>done(o.ok?1:0,b);ops.appendChild(b);bts.push([b,o])});clsQ.appendChild(ops);
+ const tm=clsH('div',null,null,'tm'),bar=clsH('b');tm.appendChild(bar);clsQ.appendChild(tm);const res=clsH('div',null,'','res');clsQ.appendChild(res);clsQ.style.display='block';try{sfx('up')}catch(e){}
+ const T=25000,t0=Date.now();let fin=false;const iv=setInterval(()=>{const f=1-(Date.now()-t0)/T;bar.style.width=Math.max(0,f*100)+'%';if(f<=0)done(-1,null)},100);
+ function done(r,btn){if(fin)return;fin=true;clearInterval(iv);bts.forEach(([b,o])=>{b.disabled=true;if(o.ok)b.classList.add('ok');else b.classList.add('no')});CLS.n++;
+  if(r===1){CLS.ok++;const inM=MODE==='match'&&M&&!M.ended;const st=inM&&curState();const cash=inM?40+(st?st.w:1)*15:0;if(inM)doAct({a:'qb'});PROF.coins+=5;try{saveProfile();hudLobby&&hudLobby()}catch(e){}
+   res.style.color='#4cff6a';res.textContent=LX('✅ Correct! ','✅ ¡Correcto! ')+(cash?'+$'+cash+' 💵  ':'')+'+5 🪙';try{sfx('up')}catch(e){}}
+  else{res.style.color='#ff8a8a';res.textContent=(r<0?LX('⏰ Time! ','⏰ ¡Tiempo! '):LX('❌ Not quite! ','❌ ¡Casi! '))+LX('Answer: ','Respuesta: ')+Q.a}
+  clsSave();clsPres();clsBtnSync();setTimeout(()=>{clsQ.style.display='none';CLS.qOpen=false},r===1?1800:3200)}}
+function clsPres(){try{if(CLS.on)NET.pres({cq:[CLS.ok,CLS.n]})}catch(e){}}
+function clsBtnSync(){if(!window.__CLS||!__CLS.isPrivate){clsBtn.style.display='none';return}const c=__CLS.cfg;clsBtn.style.display=MODE==='lobby'||!M?'':'none';
+ if(c&&c.on){if(__CLS.isTeacher())clsBtn.textContent=LX('👩‍🏫 Teacher','👩‍🏫 Profe');else clsBtn.textContent='🏫 '+(SUBJ[c.subj]?SUBJ[c.subj][0]:'')+' ✅'+CLS.ok}else if(__CLS.canSet())clsBtn.textContent=LX('🏫 Class Mode','🏫 Modo Clase');else clsBtn.style.display='none'}
+function clsChatLock(on){const ci=$('chatIn'),cs=$('chatSend');if(ci)ci.style.display=on?'none':'';if(cs)cs.style.display=on?'none':''}
+if(window.__CLS)__CLS.onChange(c=>{const was=CLS.on;CLS.cfg=c;CLS.on=!!(c.on&&c.subj&&c.lvl!=null);clsChatLock(!!c.on);clsBtnSync();clsPres();
+ if(CLS.lastAsk==null)CLS.lastAsk=c.ask|0;else if((c.ask|0)>CLS.lastAsk){CLS.lastAsk=c.ask|0;if(CLS.on&&!__CLS.isTeacher())clsAsk()}
+ if(__CLS.isTeacher()&&c.on&&!c.subj&&clsOv.style.display!=='flex')clsSetup(2);
+ if(CLS.on&&!was&&!__CLS.isTeacher())toast('🏫 '+LX('Class mode: ','Modo clase: ')+subjName(c.subj)+' · '+lvlName(c.lvl),3);
+ if(!c.on&&was)toast(LX('🏫 Class mode ended','🏫 Modo clase terminado'),2)});
+setInterval(()=>{clsBtnSync();if(!CLS.on)return;if(MODE==='match'&&M&&!M.ended){const st=curState();const w=st?st.w|0:0;if(w!==CLS.lastW){if(w>CLS.lastW&&w>=1&&!(__CLS.isTeacher()))setTimeout(clsAsk,1200);CLS.lastW=w}}else CLS.lastW=0},400);
+setInterval(clsPres,3000);
 
 }
 </script>
