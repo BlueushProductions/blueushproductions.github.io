@@ -1377,6 +1377,41 @@ const SONGS={
 };
 addEventListener('pointerdown',()=>MUS.ensure(),{capture:true});addEventListener('keydown',()=>MUS.ensure(),{capture:true});
 
+/* ---------- Song picker: main lobby song (Pixel Rush is the main one) ---------- */
+const TRACKS={rush:{name:'Blueush Pixel Rush',short:'Pixel Rush',icon:'🕹️',url:'pixel_rush.mp3',gain:1},chill:{name:'Blueush Pixel Chill',short:'Pixel Chill',icon:'🌙',url:'pixel_chill.mp3',gain:.8},classic:{name:'Classic',short:'Classic',icon:'🎮',url:null,gain:1}};
+let SONG='rush';try{const s=localStorage.getItem('btd_song');if(TRACKS[s])SONG=s}catch(e){}
+const TRK={buf:{},loading:{},src:null,g:null,playing:null};
+async function trkLoad(k){if(TRK.buf[k])return TRK.buf[k];if(TRK.loading[k])return TRK.loading[k];
+ TRK.loading[k]=(async()=>{const r=await fetch(TRACKS[k].url);const ab=await r.arrayBuffer();const b=await new Promise((res,rej)=>{const p=AC.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});TRK.buf[k]=b;return b})();
+ try{return await TRK.loading[k]}catch(e){TRK.loading[k]=null;throw e}}
+function trkStop(){if(TRK.src){const s=TRK.src,g=TRK.g;try{g.gain.setTargetAtTime(0,AC.currentTime,.25);setTimeout(()=>{try{s.stop()}catch(e){}},900)}catch(e){}}TRK.src=null;TRK.g=null;TRK.playing=null}
+async function trkPlay(k){if(TRK.playing===k)return;trkStop();TRK.playing=k;let b;try{b=await trkLoad(k)}catch(e){TRK.playing=null;return}if(TRK.playing!==k||!MUS.master)return;
+ const s=AC.createBufferSource();s.buffer=b;s.loop=true;const g=AC.createGain();g.gain.setValueAtTime(0,AC.currentTime);g.gain.linearRampToValueAtTime(.62*TRACKS[k].gain,AC.currentTime+.8);s.connect(g);g.connect(MUS.master);s.start();TRK.src=s;TRK.g=g}
+{const orig=MUS.tick;MUS.tick=function(){if(!AC||!this.master)return;const T=TRACKS[SONG];
+ if(this.want==='lobby'&&T&&T.url){if(this.cur!=='file'){if(this.drone.length)this.stopDrone();this.cur='file'}trkPlay(SONG);return}
+ if(TRK.playing)trkStop();if(this.cur==='file')this.cur=null;return orig.call(this)}}
+/* button + menu */
+(function(){const st=document.createElement('style');st.textContent=`
+#bSong{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#songMenu{position:fixed;top:58px;right:10px;z-index:120;display:none;background:linear-gradient(#1d3b66,#12284a);border:3px solid #2f7de1;border-radius:18px;padding:10px;width:min(300px,86vw);box-shadow:0 12px 30px #0009;color:#fff;font-family:-apple-system,Segoe UI,Arial,sans-serif}
+#songMenu .hd{font-weight:900;font-size:16px;margin:2px 4px 8px}
+#songMenu .it{display:flex;align-items:center;gap:10px;width:100%;margin:5px 0;padding:11px 12px;border-radius:13px;background:#ffffff14;box-shadow:none;font-size:16px;text-align:left}
+#songMenu .it.on{background:#ffd23f;color:#1a1a1a}
+#songMenu .it .ic{font-size:22px}#songMenu .it small{display:block;font-weight:700;opacity:.75;font-size:12px}`;document.head.appendChild(st);
+ const ES=()=>window.__LANG==='es',X=(a,b)=>ES()?b:a;
+ const b=document.createElement('button');b.id='bSong';b.className='k';const snd=$('bSnd');snd.parentNode.insertBefore(b,snd);
+ const menu=document.createElement('div');menu.id='songMenu';document.body.appendChild(menu);
+ ['touchstart','pointerdown','mousedown'].forEach(t=>{b.addEventListener(t,e=>e.stopPropagation());menu.addEventListener(t,e=>e.stopPropagation(),{passive:true})});
+ const sync=()=>{const T=TRACKS[SONG];b.textContent='🎵 '+T.short};sync();
+ const render=()=>{menu.innerHTML='';const h=document.createElement('div');h.className='hd';h.textContent=X('🎵 Choose the song','🎵 Elige la canción');menu.appendChild(h);
+  for(const k in TRACKS){const T=TRACKS[k];const it=document.createElement('button');it.className='it'+(k===SONG?' on':'');const ic=document.createElement('span');ic.className='ic';ic.textContent=T.icon;const tx=document.createElement('span');tx.textContent=T.name;const sm=document.createElement('small');sm.textContent=k===SONG?X('▶ Playing now','▶ Sonando ahora'):(k==='rush'?X('Main song','Canción principal'):k==='chill'?X('Calm and relaxing','Tranquila y relajante'):X('The first game music','La música original'));tx.appendChild(sm);it.appendChild(ic);it.appendChild(tx);
+   it.onclick=e=>{e.stopPropagation();SONG=k;try{localStorage.setItem('btd_song',k)}catch(x){}MUS.ensure();if(MUS.want==='lobby'){if(TRK.playing)trkStop();MUS.cur=null}sync();render();try{toast('🎵 '+T.name,1.4)}catch(x){}};menu.appendChild(it)}
+  if(MODE==='match'){const n=document.createElement('div');n.style.cssText='font-size:12px;opacity:.75;margin:6px 4px 0';n.textContent=X('In matches each map has its own music. Your song plays in the lobby.','En las partidas cada mapa tiene su música. Tu canción suena en el lobby.');menu.appendChild(n)}};
+ b.onclick=e=>{e.stopPropagation();MUS.ensure();if(menu.style.display==='block'){menu.style.display='none';return}render();menu.style.display='block'};
+ document.addEventListener('pointerdown',()=>{menu.style.display='none'});
+})();
+window.__trk=TRK;
+
 /* ---------- profile, units panel, rolling ---------- */
 let PROF=null,DB=null,USER=null,MYID=null,saveTimer=null;
 const newId=()=>'u'+Math.random().toString(36).slice(2,10);
