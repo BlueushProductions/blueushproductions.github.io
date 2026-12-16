@@ -287,7 +287,7 @@ function ui(){
  if(!badge)return;
  const st=S.mode==='host'||S.mode==='client'?'🟢':S.mode==='nolib'?'🔴':'🟡';
  badge.textContent=st+' 🌐 '+(S.mode==='nolib'?'Offline':PUBLIC?'Server #'+S.pubIdx:'Server '+rawCode);
- if(panel&&panel.style.display!=='none')fillPanel();
+ if(panel&&panel.style.display!=='none'&&panel._upd)panel._upd();
 }
 function code4(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
 function go(code){const u=new URL(location.href);if(code)u.searchParams.set('s',code);else u.searchParams.delete('s');location.href=u.toString()}
@@ -295,9 +295,8 @@ function fillPanel(){
  panel.innerHTML='';
  const box=el('div','background:#0b1730;border:3px solid #3aa0ff;border-radius:18px;padding:16px;max-width:420px;width:92vw;color:#fff;font:600 16px -apple-system,Segoe UI,Arial;box-shadow:0 10px 40px #000a');
  box.appendChild(el('div','font-size:24px;font-weight:900;margin-bottom:6px','🌐 Servers'));
- const st=S.mode==='host'?'You are the host of this server 👑':S.mode==='client'?'Connected ✅':S.mode==='nolib'?'Can\'t go online right now (no internet?)':'Connecting…';
- box.appendChild(el('div','margin-bottom:4px',(S.label||'')+' — '+st));
- box.appendChild(el('div','color:#9fb6d8;margin-bottom:12px','Players in this server: '+players()+' / '+MAXP));
+ const l1=el('div','margin-bottom:4px'),l2=el('div','color:#9fb6d8;margin-bottom:12px');box.appendChild(l1);box.appendChild(l2);
+ panel._upd=()=>{const st=S.mode==='host'?'You are the host of this server 👑':S.mode==='client'?'Connected ✅':S.mode==='nolib'?'Can\'t go online right now (no internet?)':'Connecting…';l1.textContent=(S.label||'')+' — '+st;l2.textContent='Players in this server: '+players()+' / '+MAXP};panel._upd();
  if(!PUBLIC){
   const link=location.origin+location.pathname+'?s='+rawCode;
   box.appendChild(el('div','margin:6px 0','Invite friends with this code:'));
@@ -308,7 +307,7 @@ function fillPanel(){
  if(!PUBLIC){const b=el('button',btn('#22b55a'),'🌍 Go to public servers');b.onclick=()=>go(null);row.appendChild(b)}
  const h=el('button',btn('#8a4dff'),'🔒 Make a private server');h.onclick=()=>go(code4());row.appendChild(h);
  const jr=el('div','display:flex;gap:8px');
- const inp=el('input','flex:1;min-width:0;font:800 20px -apple-system,Arial;padding:10px;border-radius:12px;border:2px solid #3aa0ff;background:#061024;color:#fff;text-transform:uppercase');inp.placeholder='CODE';inp.maxLength=8;
+ const inp=el('input','flex:1;min-width:0;font:800 20px -apple-system,Arial;padding:10px;border-radius:12px;border:2px solid #3aa0ff;background:#061024;color:#fff;text-transform:uppercase');inp.placeholder='CODE';inp.maxLength=8;inp.autocapitalize='characters';inp.autocomplete='off';inp.spellcheck=false;inp.inputMode='text';
  const jb=el('button',btn('#ff8a1f')+';width:auto','Join');jb.onclick=()=>{const c=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length>=4)go(c);else toastSafe('Type the server code')};
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')jb.click()});
  jr.appendChild(inp);jr.appendChild(jb);row.appendChild(jr);
@@ -2324,7 +2323,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
  bCopy.onclick=async()=>{const c=await makeSaveCode();try{await navigator.clipboard.writeText(c);toast(X('📋 Save code copied! Paste it in Notes to keep it safe.','📋 ¡Código copiado! Pégalo en Notas para guardarlo.'),3)}catch(e){ta.value=c;ta.select();toast(X('Copy the code from the box','Copia el código de la caja'),2.5)}};
  const bDl=document.createElement('button');bDl.className='k';bDl.textContent=X('📥 Download save file','📥 Descargar archivo');
  bDl.onclick=async()=>{const c=await makeSaveCode();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/plain'}));a.download='Blueush_TD_save_'+(PROF.name||'player').replace(/[^A-Za-z0-9]/g,'')+'.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast(X('📥 Saved to your Files!','📥 ¡Guardado en Archivos!'),2.5)};
- r1.appendChild(bCopy);r1.appendChild(bDl);box.appendChild(r1);
+ if(!window.__CLS)bDl.style.display='none';r1.appendChild(bCopy);r1.appendChild(bDl);box.appendChild(r1);
  const h2=document.createElement('div');h2.style.cssText='font-weight:900;margin:12px 0 6px';h2.textContent=X('📤 Load a save (on a new device)','📤 Cargar partida (en otro dispositivo)');box.appendChild(h2);
  const ta=document.createElement('textarea');ta.placeholder=X('Paste your save code here (starts with BTD1-)','Pega aquí tu código (empieza por BTD1-)');ta.style.cssText='width:100%;box-sizing:border-box;min-height:54px;border-radius:10px;border:2px solid #3a5a9a;background:#061024;color:#fff;font:600 13px monospace;padding:8px';
  ['keydown','keyup','keypress'].forEach(t=>ta.addEventListener(t,e=>e.stopPropagation()));box.appendChild(ta);
