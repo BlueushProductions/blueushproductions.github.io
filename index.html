@@ -2629,6 +2629,93 @@ setInterval(()=>{clsBtnSync();if(!CLS.on)return;if(MODE==='match'&&M&&!M.ended){
 setInterval(clsPres,3000);
 window.__cls={CLS,clsDash,clsResults,clsSetup};
 
+/* ---------- Accounts (name + password) for the website version, using Supabase ---------- */
+(function(){if(!window.__CLS)return; // only on the GitHub website build
+const SB='https://nqiprqibjsdtjqlzplma.supabase.co',KEY='sb_publishable_kmHO88hoVf5hw7tFi6kUEQ_RQfeq091';
+const ES=()=>window.__LANG==='es',X=(a,b)=>ES()?b:a;
+const AUTH={s:null,last:'',busy:false};window.__AUTH=AUTH;
+const mail=u=>u.toLowerCase()+'@players.blueushtd.com';
+const cleanU=u=>String(u||'').trim();const okU=u=>/^[A-Za-z0-9_]{3,16}$/.test(u);
+function store(s){AUTH.s=s;try{if(s)localStorage.setItem('btd_auth',JSON.stringify({r:s.refresh_token,u:s.username,id:s.user&&s.user.id}));else localStorage.removeItem('btd_auth')}catch(e){}}
+async function api(path,opt){const h=Object.assign({apikey:KEY,'Content-Type':'application/json'},opt&&opt.headers||{});if(!path.startsWith('/auth/')&&AUTH.s&&AUTH.s.access_token&&!h.Authorization)h.Authorization='Bearer '+AUTH.s.access_token;
+ const r=await fetch(SB+path,Object.assign({},opt,{headers:h}));let j=null;try{j=await r.json()}catch(e){}if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status));e.status=r.status;e.body=j;throw e}return j}
+async function signUp(u,p){const j=await api('/auth/v1/signup',{method:'POST',body:JSON.stringify({email:mail(u),password:p,data:{username:u}})});if(!j.access_token)throw new Error('noses');return j}
+async function signIn(u,p){return api('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:mail(u),password:p})})}
+async function refresh(rt){return api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:rt})})}
+async function loadRow(){const id=AUTH.s.user.id;const r=await api('/rest/v1/profiles?select=username,data&id=eq.'+id,{method:'GET'});return r&&r[0]||null}
+async function saveRow(keep){if(!AUTH.s||!PROF)return;const body=JSON.stringify({id:AUTH.s.user.id,username:AUTH.s.username,data:PROF,updated_at:new Date().toISOString()});
+ await api('/rest/v1/profiles',{method:'POST',keepalive:!!keep&&body.length<60000,headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body});AUTH.last=JSON.stringify(PROF)}
+function setSess(j,u){j.username=u||(j.user&&j.user.user_metadata&&j.user.user_metadata.username)||'';j.exp=Date.now()+(j.expires_in||3600)*1000;store(j)}
+async function ensure(){if(!AUTH.s)return false;if(Date.now()<AUTH.s.exp-60000)return true;try{const j=await refresh(AUTH.s.refresh_token);setSess(j,AUTH.s.username);return true}catch(e){return false}}
+async function afterLogin(isNew){let row=null;try{row=await loadRow()}catch(e){}
+ if(row&&row.data&&validProf(row.data)){PROF=row.data}else{if(!validProf(PROF))PROF=defaultProfile()}
+ PROF.name=AUTH.s.username;saveProfile();try{await saveRow()}catch(e){}
+ try{hudLobby();questDot();adminUI()}catch(e){}closeAuth();$('pnName').style.display='none';toast((isNew?X('🎉 Account created! Welcome, ','🎉 ¡Cuenta creada! Bienvenido, '):X('👋 Welcome back, ','👋 ¡Hola de nuevo, '))+AUTH.s.username+'!',2.6);syncAcctBox();
+ setTimeout(()=>{try{maybeTutorial()}catch(e){}},1200)}
+setInterval(async()=>{if(!AUTH.s||!PROF||AUTH.busy)return;const now=JSON.stringify(PROF);if(now===AUTH.last)return;AUTH.busy=true;try{if(await ensure())await saveRow()}catch(e){}AUTH.busy=false},4000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&AUTH.s&&PROF&&JSON.stringify(PROF)!==AUTH.last){ensure().then(()=>saveRow(true)).catch(()=>{})}});
+/* ----- UI ----- */
+const st=document.createElement('style');st.textContent=`
+#authOv{position:fixed;inset:0;z-index:320;display:none;overflow:auto;background:radial-gradient(circle at 30% 20%,#2a4fa8f2,#0b1533fa 65%);font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#fff;padding:16px}
+#authOv .w{width:min(440px,94vw);margin:auto;margin-top:max(4vh,10px);text-align:center;animation:clsIn .35s ease}
+#authOv h1{font-size:clamp(26px,6vw,38px);margin:6px 0;font-weight:900;text-shadow:0 4px 0 #0006}
+#authOv .lg{font-size:64px;filter:drop-shadow(0 6px 0 #0005)}
+#authOv .tabs{display:flex;background:#ffffff1a;border-radius:16px;padding:5px;margin:14px 0}
+#authOv .tabs button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:900;font-size:17px;color:#fff;background:none;box-shadow:none}
+#authOv .tabs button.on{background:#ffd23f;color:#1a1a1a}
+#authOv label{display:block;text-align:left;font-weight:800;margin:10px 0 5px;color:#cfe0ff}
+#authOv input{width:100%;box-sizing:border-box;font:800 20px -apple-system,Segoe UI,Arial;padding:14px;border-radius:14px;border:3px solid #3a6ad8;background:#061024;color:#fff}
+#authOv input:focus{outline:none;border-color:#ffd23f}
+#authOv .go{width:100%;margin-top:16px;border:0;border-radius:16px;padding:16px;font-weight:900;font-size:21px;color:#fff;background:linear-gradient(#34d058,#1a9e3a);box-shadow:0 6px 0 #0d6b25}
+#authOv .go:disabled{opacity:.6}
+#authOv .err{min-height:22px;margin-top:10px;font-weight:800;color:#ff9a9a}
+#authOv .hint{color:#9fb6d8;font-size:13px;margin-top:6px;text-align:left}
+#authOv .guest{margin-top:16px;background:none;border:0;box-shadow:none;color:#bcd3ff;text-decoration:underline;font-weight:700;font-size:15px}`;document.head.appendChild(st);
+const ov=document.createElement('div');ov.id='authOv';document.body.appendChild(ov);
+['touchstart','touchmove','touchend','pointerdown','mousedown','keydown','keyup','wheel'].forEach(t=>ov.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+let mode='in';
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+function openAuth(m){if(m)mode=m;ov.innerHTML='';const w=el('div','w');w.appendChild(el('div','lg','🛡️'));w.appendChild(el('h1',null,'Blueush Tower Defense'));
+ const tabs=el('div','tabs');const t1=el('button',mode==='in'?'on':'',X('🔑 Log in','🔑 Entrar'));const t2=el('button',mode==='up'?'on':'',X('✨ New account','✨ Cuenta nueva'));t1.onclick=()=>openAuth('in');t2.onclick=()=>openAuth('up');tabs.appendChild(t1);tabs.appendChild(t2);w.appendChild(tabs);
+ w.appendChild(el('label',null,X('👤 Name','👤 Nombre')));const u=el('input');u.maxLength=16;u.autocapitalize='off';u.autocomplete='username';u.spellcheck=false;u.placeholder=X('Your gamer name','Tu nombre de jugador');try{const s=JSON.parse(localStorage.getItem('btd_auth')||'null');if(s&&s.u)u.value=s.u}catch(e){}w.appendChild(u);
+ if(mode==='up')w.appendChild(el('div','hint',X('3–16 letters, numbers or _ (no spaces)','3–16 letras, números o _ (sin espacios)')));
+ w.appendChild(el('label',null,X('🔒 Password','🔒 Contraseña')));const p=el('input');p.type='password';p.maxLength=72;p.autocomplete=mode==='up'?'new-password':'current-password';p.placeholder=X('Password','Contraseña');w.appendChild(p);
+ if(mode==='up')w.appendChild(el('div','hint',X('At least 6 characters. Don\'t forget it!','Mínimo 6 caracteres. ¡No la olvides!')));
+ const go=el('button','go',mode==='in'?X('▶ Log in','▶ Entrar'):X('✨ Create account','✨ Crear cuenta'));w.appendChild(go);const er=el('div','err','');w.appendChild(er);
+ const run=async()=>{const name=cleanU(u.value),pw=p.value;er.textContent='';
+  if(!okU(name)){er.textContent=X('Name: 3–16 letters, numbers or _ (no spaces)','Nombre: 3–16 letras, números o _ (sin espacios)');return}
+  if(pw.length<6){er.textContent=X('Password needs at least 6 characters','La contraseña necesita al menos 6 caracteres');return}
+  go.disabled=true;go.textContent='⏳';
+  try{if(mode==='up'){const j=await signUp(name,pw);setSess(j,name);await afterLogin(true)}else{const j=await signIn(name,pw);setSess(j,(j.user&&j.user.user_metadata&&j.user.user_metadata.username)||name);await afterLogin(false)}}
+  catch(e){const m=String(e.message||'');go.disabled=false;go.textContent=mode==='in'?X('▶ Log in','▶ Entrar'):X('✨ Create account','✨ Crear cuenta');
+   if(/already|registered|exists/i.test(m))er.textContent=X('That name is already taken. Pick another one, or log in.','Ese nombre ya existe. Elige otro o entra.');
+   else if(/invalid login|credentials/i.test(m))er.textContent=X('Wrong name or password 😕','Nombre o contraseña incorrectos 😕');
+   else if(/rate|too many|security purposes/i.test(m))er.textContent=X('Too many tries. Wait a minute and try again.','Demasiados intentos. Espera un minuto.');
+   else if(/confirm/i.test(m))er.textContent=X('The account needs email confirmation turned OFF in Supabase.','Hay que desactivar la confirmación de email en Supabase.');
+   else if(/fetch|network|load failed/i.test(m))er.textContent=X('No internet connection 📶','Sin conexión a internet 📶');
+   else er.textContent='⚠️ '+m.slice(0,120)}};
+ go.onclick=run;[u,p].forEach(i=>i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')run()}));
+ const g=el('button','guest',X('Play without an account (progress stays on this device)','Jugar sin cuenta (el progreso se queda en este dispositivo)'));g.onclick=()=>{closeAuth();try{sessionStorage.setItem('btd_guest','1')}catch(e){}if(!PROF.name)$('pnName').style.display='flex'};w.appendChild(g);
+ ov.appendChild(w);ov.style.display='block';setTimeout(()=>{(u.value?p:u).focus()},250)}
+function closeAuth(){ov.style.display='none'}
+/* account panel box */
+const ab=document.createElement('div');ab.style.cssText='margin-top:12px;background:#0b1733;border:2px solid #3a5a9a;border-radius:14px;padding:12px';
+function syncAcctBox(){const sb=$('saveBox');if(sb)sb.style.display=AUTH.s?'none':'';ab.innerHTML='';const h=el('div',null,null);h.style.cssText='font-weight:900;font-size:17px;margin-bottom:6px';
+ if(AUTH.s){h.textContent='🔐 '+X('Logged in as ','Conectado como ')+AUTH.s.username;ab.appendChild(h);const p=el('div','muted',X('Your units, coins and badges are saved online. Log in with your name and password on any device.','Tus unidades, monedas e insignias se guardan online. Entra con tu nombre y contraseña en cualquier dispositivo.'));ab.appendChild(p);
+  const b=el('button','k',X('🚪 Log out','🚪 Cerrar sesión'));b.style.marginTop='8px';b.onclick=async()=>{try{if(await ensure())await saveRow()}catch(e){}store(null);try{localStorage.removeItem('btd_prof')}catch(e){}location.reload()};ab.appendChild(b)}
+ else{h.textContent='⚠️ '+X('Not logged in','Sin cuenta');ab.appendChild(h);ab.appendChild(el('div','muted',X('Create an account to keep your units forever and play on any device.','Crea una cuenta para guardar tus unidades para siempre y jugar en cualquier dispositivo.')));
+  const b=el('button','g',X('🔑 Log in / Create account','🔑 Entrar / Crear cuenta'));b.style.marginTop='8px';b.onclick=()=>{closePanels();openAuth(AUTH.s?'in':'up')};ab.appendChild(b)}}
+{const card=$('pnAcct').querySelector('.card');card.insertBefore(ab,card.children[2]||null);syncAcctBox()}
+/* name screen → login screen */
+const nc=$('pnName').querySelector('.card');[...nc.querySelectorAll('button')].forEach(b=>{if(/save code|código/i.test(b.textContent))b.style.display='none'});const lb=el('button','y','🔑 '+X('Log in with name + password','Entrar con nombre + contraseña'));lb.style.cssText='margin-top:10px;width:100%';lb.onclick=()=>{$('pnName').style.display='none';openAuth('in')};nc.appendChild(lb);
+/* startup */
+(async()=>{let saved=null;try{saved=JSON.parse(localStorage.getItem('btd_auth')||'null')}catch(e){}
+ if(saved&&saved.r){try{const j=await refresh(saved.r);setSess(j,saved.u);let row=null;try{row=await loadRow()}catch(e){}if(row&&row.data&&validProf(row.data)){PROF=row.data;PROF.name=AUTH.s.username;saveProfile();AUTH.last=JSON.stringify(PROF);try{hudLobby();questDot();adminUI()}catch(e){}}$('pnName').style.display='none';syncAcctBox();return}catch(e){if(e.status===400||e.status===401){store(null)}else{AUTH.s=null;return}}}
+ let guest=false;try{guest=sessionStorage.getItem('btd_guest')==='1'}catch(e){}
+ if(!guest){$('pnName').style.display='none';openAuth(saved&&saved.u?'in':'up')}})();
+window.__authOpen=openAuth;
+})();
+
 }
 </script>
 </body>
