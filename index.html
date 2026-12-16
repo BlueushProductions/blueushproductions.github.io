@@ -675,9 +675,9 @@ function unitModel(k,shiny){
    o.ballMat=new TH.MeshStandardMaterial({color:C(0xfff6a0),emissive:C(0xffe600),emissiveIntensity:1});o.ball=m(head,GS,o.ballMat,0,.72,0,.13,.13,.13,0,0,0,1);break}
   case'bank':{m(head,GB,mat(0x8a5a2b,{roughness:.8}),0,.17,0,.56,.32,.4);m(head,GHC,mat(0xa66a2e,{roughness:.7}),0,.33,0,.2,.56,.2,0,0,PI/2);
    m(head,GB,GOLD,0,.2,.205,.1,.14,.02);m(head,GS,mat(0xffa8c8,{roughness:.4}),0,.55,0,.13,.08,.13);o.coin=m(head,GC,GOLD,0,.85,0,.13,.03,.13,PI/2);break}
-  case'rocket':{o.boy=BOY.buildBoy(head,.72,ROCKET);BOY.pose(o.boy,[-1.5,-.3,-.9],[-1.3,.35,-.6]);o.tube=new TH.Group();o.tube.position.set(-.16,.5,.05);o.boy.torso.add(o.tube);
+  case'rocket_old':{o.boy=BOY.buildBoy(head,.72,ROCKET);BOY.pose(o.boy,[-1.5,-.3,-.9],[-1.3,.35,-.6]);o.tube=new TH.Group();o.tube.position.set(-.16,.5,.05);o.boy.torso.add(o.tube);
    m(o.tube,GC,mat(0x3f6b22,{roughness:.5}),0,0,0,.09,.7,.09,PI/2);m(o.tube,GC,mat(0x222222),0,0,.36,.1,.04,.1,PI/2);o.tip=m(o.tube,GCo,mat(0xd6453d),0,0,.42,.07,.14,.07,PI/2);break}
-  case'ninja':{o.boy=BOY.buildBoy(head,.72,NINJA);BOY.pose(o.boy,[-1.6,-.2,-.2],[-.3,.3,-.4]);m(o.boy.head,GTt,mat(0xd6453d),0,.15,0,.115,.115,.3,PI/2);
+  case'ninja_old':{o.boy=BOY.buildBoy(head,.72,NINJA);BOY.pose(o.boy,[-1.6,-.2,-.2],[-.3,.3,-.4]);m(o.boy.head,GTt,mat(0xd6453d),0,.15,0,.115,.115,.3,PI/2);
    m(o.boy.head,GB,mat(0x111116),0,.06,.1,.2,.06,.02);o.star=shuriken(o.boy.armR.hd,.09);o.star.position.set(0,-.06,0);break}
   default:genAcc(o,k,head);break;
   case'mega':{o.boy=BOY.buildBoy(head,1.15,MEGA);BOY.pose(o.boy,[-.3,-.45,-.6],[-.3,.45,-.6]);[o.boy.armR.hd,o.boy.armL.hd].forEach(h=>m(h,GS,mat(0xf2c39a),0,-.04,0,.075,.075,.075));
@@ -703,7 +703,7 @@ function animUnit(o,t,rt,tgtX,tgtZ){
   case'secret':o.aura.rotation.z=rt*3;o.aura.scale.setScalar(.5+Math.sin(rt*6)*.04);
   case'banana':{const ph=t.recoil,alt=Math.floor(rt*8)%2;BOY.pose(o.boy,alt?[-2.9+ph*1.7,-.15,-.45]:[-.6,-.15,-.3],alt?[-.6,.15,-.3]:[-2.9+ph*1.7,.15,-.45]);o.ban.visible=o.ban2.visible=true;break}
   case'rocket':o.tube.position.z=.05-t.recoil*.08;break;
-  case'ninja':{o.star.rotation.y=rt*30;const s=Math.sin(rt*20)*t.recoil;BOY.pose(o.boy,[-1.6+s*.6,-.2,-.2],[-.3,.3,-.4]);break}
+  case'ninja_old':{o.star.rotation.y=rt*30;const s=Math.sin(rt*20)*t.recoil;BOY.pose(o.boy,[-1.6+s*.6,-.2,-.2],[-.3,.3,-.4]);break}
   case'mega':{const s=t.recoil;o.boy.root.position.y=s>0?Math.sin((1-s)*PI)*.25:0;BOY.pose(o.boy,[-.3-s*2.5,-.45,-.6],[-.3-s*2.5,.45,-.6]);break}
   case'frost':o.cry.rotation.y=rt*1.5;o.cry.position.y=.55+Math.sin(rt*2)*.05;o.shards.rotation.y=-rt*2;break;
   case'laser':if(tgtX!=null)o.eye.lookAt(tgtX,.3,tgtZ);else o.eye.rotation.set(Math.sin(rt)*.2,Math.sin(rt*.7),0);o.iris.material.emissiveIntensity=1+t.recoil*4;break;
@@ -921,6 +921,7 @@ function hatOn(hd,hat,acc){if(!hat)return;
   case'pumpcrown':m(hd,GS,mat(0xff7a1a),0,.22,0,.1,.08,.1);m(hd,GC,GOLD,0,.29,0,.09,.04,.09);break;
  }}
 function genAcc(o,k,head){const U=UNITS[k],L=U.look,ti=RORDER.indexOf(U.r);o.gen=true;o.arch=U.arch;
+ if(typeof CRE!=='undefined'&&CRE[k]){creModel(o,k,head);return}
  if(U.arch==='bank'&&!L.hat){
   if(k==='piggy'){const p=new TH.Group();p.position.y=.3;head.add(p);o.wep=p;const pm=mat(0xff9bc0,{roughness:.5});m(p,GS,pm,0,0,0,.3,.24,.24);m(p,GC,pm,0,-.02,.26,.08,.06,.08,PI/2);[-1,1].forEach(s=>{m(p,GS,basic(0x111111),s*.03,0,.3,.012,.015,.01,0,0,0,1);m(p,GCo,pm,s*.12,.2,.08,.05,.1,.04);m(p,GC,pm,s*.14,-.22,.1,.04,.12,.04);m(p,GC,pm,s*.14,-.22,-.1,.04,.12,.04);eyeGlow(p,s*.1,.08,.2,.02,0x111111,0)});m(p,GB,mat(0x222222),0,.24,0,.1,.01,.02,0,0,0,1);o.coin=m(p,GC,GOLD,0,.4,0,.08,.02,.08,PI/2)}
   else{m(head,GD,mat(0x7a6a5a,{roughness:1,flatShading:true}),0,.2,0,.38,.25,.34);for(let i=0;i<6;i++)m(head,GO,mat(0xffd23f,{metalness:.8,roughness:.2,emissive:0x604000}),Math.cos(i*1.1)*.22,.3+Math.sin(i)*.08,Math.sin(i*1.1)*.2,.07,.07,.07);
@@ -943,7 +944,7 @@ function genAcc(o,k,head){const U=UNITS[k],L=U.look,ti=RORDER.indexOf(U.r);o.gen
  if(k==='shadow'){b.root.traverse(c=>{if(c.isMesh&&c.material!==glow&&c.material.color){c.material=mat(0x0a0a0e,{roughness:.4})}});[-1,1].forEach(s=>eyeGlow(b.head,s*.04,.095,.1,.02,0xff1a1a,4))}
  if(k==='phoenix'||k==='dragon'){[-1,1].forEach(s=>{const wg=m(b.torso,GCo,mat(k==='phoenix'?0xff8a00:0x2a8a3a,{emissive:k==='phoenix'?0xff4000:0x000000,emissiveIntensity:.6,side:TH.DoubleSide}),s*.22,.35,-.12,.18,.45,.03,0,0,s*1.2);o.wings=o.wings||[];o.wings.push(wg)})}
 }
-function animGen(o,t,rt){const s=t.recoil;
+function animGen(o,t,rt){const s=t.recoil;if(o.cre){animCre(o,t,rt);return}
  if(o.boy)o.head.rotation.y=t.ang;
  switch(o.arch){
   case'gun':case'sniper':case'beam':o.wep.position.z=.42-s*.08;break;
@@ -956,6 +957,184 @@ function animGen(o,t,rt){const s=t.recoil;
  }
  if(o.aura){o.aura.rotation.z=rt*2;o.aura.scale.setScalar(.52+Math.sin(rt*3)*.03)}
  if(o.wings)o.wings.forEach((w,i)=>w.rotation.y=Math.sin(rt*6)*.3*(i?1:-1));
+}
+
+/* ---------- unique non-human models for units (everyone except Blueush, Mega Blueush, Lucas' Bananas, Golden Lucas) ---------- */
+Object.assign(UNITS.rocket,{look:{coat:0x3a8a3a,acc:0xd6453d}});Object.assign(UNITS.ninja,{look:{coat:0x23232b,acc:0xc8ccd6}});
+const GTk=new TH.TorusGeometry(1,.3,8,20),GArc=new TH.TorusGeometry(1,.14,8,24,PI),GCy6=new TH.CylinderGeometry(1,1,1,6),GCyT=new TH.CylinderGeometry(.6,1,1,16),GIco=new TH.IcosahedronGeometry(1,0),GTet=new TH.TetrahedronGeometry(1,0);
+function cG(p,x,y,z){const g=new TH.Group();g.position.set(x||0,y||0,z||0);p.add(g);return g}
+function cEyes(p,x,y,z,s,col,sep){[-1,1].forEach(q=>{m(p,GS,mat(0xffffff,{roughness:.3}),q*(sep||s*1.3),y,z,s,s*1.15,s*.6,0,0,0,1);m(p,GS,basic(col||0x111111),q*(sep||s*1.3),y-s*.05,z+s*.45,s*.5,s*.6,s*.3,0,0,0,1)})}
+function cBarrel(p,y,z,r,len,mt){return m(p,GC,mt,0,y,z+len/2,r,len,r,PI/2)}
+const BL=()=>mat(0x2b2e35,{metalness:.5,roughness:.35}),WD=()=>mat(0x8a5a2b,{roughness:.85}),WD2=()=>mat(0x6b4224,{roughness:.9});
+function fireMat(c,i){return new TH.MeshStandardMaterial({color:C(c),emissive:C(c),emissiveIntensity:i||1.4,roughness:.5})}
+const CRE={
+ /* ----- Common ----- */
+ pebble(T,o){const r=mat(0x8d949c,{roughness:1,flatShading:true}),r2=mat(0x6e747c,{roughness:1,flatShading:true});m(T,GD,r,0,.22,0,.3,.22,.28);m(T,GD,r2,-.18,.12,.12,.14);m(T,GD,r2,.2,.1,-.1,.12);
+  const hd=m(T,GD,r,0,.52,.02,.17,.15,.16);cEyes(T,0,.55,.16,.035);m(T,GB,basic(0x333333),0,.47,.17,.07,.012,.01,0,0,0,1);m(T,GS,mat(0x6fbf3a,{roughness:.9}),.05,.68,0,.07,.03,.06);
+  const a=cG(T,.24,.4,0);o.arm=a;o.arm0=.6;a.rotation.x=.6;m(a,GC,WD(),0,.2,0,.025,.4,.025);m(a,GC,WD2(),0,.42,0,.07,.03,.07);m(a,GD,r2,0,.47,0,.06)},
+ water(T,o,A,G){m(T,GC,mat(0x8d949c,{metalness:.6,roughness:.3}),0,.08,0,.06,.16,.06);[0,1,2,3].forEach(i=>{const a=i*PI/2+PI/4;m(T,GC,mat(0x8d949c,{metalness:.6}),Math.cos(a)*.15,.12,Math.sin(a)*.15,.02,.26,.02,Math.sin(a)*.4,0,-Math.cos(a)*.4)});
+  const tk=mat(0x5fc6e8,{roughness:.15,metalness:.1,transparent:true,opacity:.85});m(T,GC,tk,0,.42,0,.22,.36,.22);m(T,GS,mat(0x3fa9ff,{roughness:.2}),0,.6,0,.22,.1,.22);m(T,GTt,mat(0xffffff),0,.32,0,.225,.225,.6,PI/2);m(T,GTt,mat(0xffffff),0,.52,0,.225,.225,.6,PI/2);
+  cEyes(T,0,.46,.2,.045);const w=cG(T,0,.4,.18);o.wep=w;cBarrel(w,0,0,.05,.22,mat(0xff8a1a));m(w,GC,mat(0xffd23f),0,0,.24,.07,.05,.07,PI/2);
+  o.bobs=[];for(let i=0;i<3;i++){const b=m(T,GS,mat(0xbff3ff,{transparent:true,opacity:.7,roughness:.1}),(i-1)*.09,.72,0,.035,.035,.035,0,0,0,1);o.bobs.push([b,.72,i*2,.06])}},
+ sling(T,o){const w=WD();m(T,GC,w,0,.2,0,.05,.4,.05);[-1,1].forEach(s=>{m(T,GC,w,s*.12,.48,0,.04,.32,.04,0,0,-s*.45);m(T,GC,w,s*.21,.72,0,.035,.2,.035)});
+  const band=mat(0xd6453d,{roughness:.6});const p=cG(T,0,.62,-.05);o.wep=p;o.wep0=-.05;m(p,GB,band,-.12,0,-.03,.2,.025,.02,0,.5,0);m(p,GB,band,.12,0,-.03,.2,.025,.02,0,-.5,0);m(p,GB,mat(0x5a3a1a),0,0,-.08,.08,.06,.03);m(p,GD,mat(0x8d949c,{flatShading:true}),0,0,-.1,.04);
+  cEyes(T,0,.3,.05,.035);m(T,GS,mat(0x6fbf3a),0,.04,0,.18,.06,.18)},
+ snow(T,o,A,G){const s=mat(0xf4f8ff,{roughness:.9});m(T,GS,s,0,.18,0,.24);m(T,GS,s,0,.46,0,.18);m(T,GS,s,0,.7,0,.13);
+  [-1,1].forEach(q=>{m(T,GS,basic(0x111111),q*.045,.74,.115,.018,.018,.012,0,0,0,1);m(T,GC,WD2(),q*.24,.5,0,.012,.26,.012,0,0,q*1.1)});m(T,GCo,mat(0xff8a1a),0,.7,.17,.02,.11,.02,PI/2);
+  [0,1,2].forEach(i=>m(T,GS,basic(0x111111),0,.4+i*.07,.175-i*.005,.02,.02,.012,0,0,0,1));hatOn(cG(T,0,.68,0),'beanie',0x3fa9ff);m(T,GTt,mat(0xd6453d),0,.6,0,.14,.14,.9,PI/2);
+  const w=cG(T,.25,.55,.08);o.wep=w;o.wep0=.08;m(w,GS,mat(0xffffff,{roughness:1}),0,0,0,.06)},
+ plane(T,o){const pp=mat(0xffffff,{roughness:.8,side:TH.DoubleSide});const P=cG(T,0,.5,0);P.scale.setScalar(1.7);o.bobs=[[P,.5,0,.06]];
+  [-1,1].forEach(s=>{m(P,GTet,pp,s*.12,0,-.02,.2,.01,.26,0,0,0);m(P,GB,pp,s*.03,-.04,0,.02,.07,.4,0,0,s*.3)});m(P,GCo,pp,0,0,.18,.05,.16,.03,PI/2);
+  m(P,GB,mat(0x3fa9ff),0,.01,.05,.02,.02,.3,0,0,0,1);cEyes(P,0,.02,.2,.03);m(T,GC,WD2(),0,.12,0,.02,.24,.02);m(T,GCo,mat(0x3fa9ff),0,.27,0,.05,.06,.05,PI);
+  o.wep=cG(T,0,.5,.25);o.wep0=.25},
+ coin(T,o){const ch=mat(0x8a5a2b,{roughness:.7});m(T,GB,ch,0,.17,0,.5,.3,.36);m(T,GHC,mat(0xa66a2e),0,.32,0,.18,.5,.18,0,0,PI/2);[-1,1].forEach(s=>m(T,GB,GOLD,s*.22,.2,0,.04,.32,.38));
+  m(T,GB,GOLD,0,.24,.19,.1,.12,.02);for(let i=0;i<5;i++)m(T,GC,GOLD,-.12+i*.06,.36+(i%2)*.02,.12,.05,.015,.05,.3,0,0);cEyes(T,0,.17,.185,.04);
+  o.coin=cG(T,0,.78,0);m(o.coin,GC,GOLD,0,0,0,.17,.04,.17,PI/2);m(o.coin,GC,mat(0xb8860b,{metalness:.6}),0,0,.021,.1,.005,.1,PI/2)},
+ flash(T,o,A,G){[0,1,2].forEach(i=>{const a=i/3*PI*2;m(T,GC,BL(),Math.cos(a)*.13,.18,Math.sin(a)*.13,.018,.4,.018,Math.sin(a)*.35,0,-Math.cos(a)*.35)});
+  const w=cG(T,0,.45,0);o.wep=w;o.wep0=0;m(w,GC,mat(0xd6453d,{roughness:.4}),0,0,-.02,.08,.42,.08,PI/2);m(w,GCyT,mat(0x30343c,{metalness:.4}),0,0,.24,.13,.14,.13,-PI/2);
+  m(w,GC,fireMat(0xfff6a0,2.5),0,0,.315,.12,.02,.12,PI/2,0,0,1);m(w,GB,mat(0xffd23f),0,.08,0,.03,.03,.06);cEyes(w,0,.09,-.05,.03);o.pulse=w},
+ cracker(T,o,A,G){const r=mat(0xd6453d,{roughness:.5}),y=mat(0xffd23f);[[0,0,.11,.5],[.13,.05,.08,.4],[-.13,.04,.08,.42],[.05,-.12,.07,.36],[-.07,.12,.07,.38]].forEach(([x,z,rr,h],i)=>{m(T,GC,i%2?y:r,x,h/2,z,rr,h,rr);m(T,GC,mat(0xffffff),x,h-.03,z,rr+.005,.03,rr+.005);m(T,GC,mat(0x3a2a1a),x,h+.04,z,.008,.08,.008,0,0,.3)});
+  cEyes(T,0,.32,.11,.035);m(T,GB,basic(0x111111),0,.24,.11,.06,.012,.01,0,0,0,1);o.spark=m(T,GS,fireMat(0xffd23f,2.5),0,.6,0,.04,.04,.04,0,0,0,1);o.wep=cG(T,0,.6,0);o.wep0=0;o.pulse=o.spark},
+ drum(T,o,A,G){m(T,GC,mat(0x6b4bd1,{roughness:.4}),0,.2,0,.27,.32,.27);m(T,GC,mat(0xf4f4f4,{roughness:.6}),0,.37,0,.275,.02,.275);[0,1].forEach(i=>m(T,GTt,GOLD,0,.05+i*.3,0,.28,.28,.4,PI/2));
+  for(let i=0;i<8;i++){const a=i/8*PI*2;m(T,GB,GOLD,Math.cos(a)*.27,.2,Math.sin(a)*.27,.015,.3,.015,0,-a,.35)}cEyes(T,0,.22,.26,.045);
+  const st=cG(T,0,.5,0);o.sticks=st;[-1,1].forEach(s=>{const k=cG(st,s*.12,0,.05);m(k,GC,mat(0xe8c890),0,0,0,.015,.32,.015,.4,0,s*.3);m(k,GS,mat(0xe8c890),s*.05,.15,.06,.03)});
+  m(T,GC,GOLD,.3,.55,-.1,.12,.01,.12,.3,0,0);m(T,GC,BL(),.3,.3,-.1,.01,.5,.01);o.aura=m(T,GTt,G,0,.04,0,.55,.55,.55,PI/2,0,0,1)},
+ archer(T,o){m(T,GC,WD2(),0,.16,0,.08,.32,.08);[0,1,2].forEach(i=>{const a=i/3*PI*2;m(T,GC,WD2(),Math.cos(a)*.12,.06,Math.sin(a)*.12,.02,.2,.02,Math.sin(a)*.6,0,-Math.cos(a)*.6)});
+  const w=cG(T,0,.4,0);o.wep=w;o.wep0=0;m(w,GB,WD(),0,0,.05,.07,.07,.46);m(w,GArc,mat(0x3a7a3a,{roughness:.6}),0,0,.2,.26,.26,.26,PI/2,0,0);m(w,GB,mat(0xeeeeee),0,0,.2,.5,.01,.01,0,0,0,1);
+  m(w,GC,mat(0xc8a070),0,.05,.16,.01,.5,.01,PI/2);m(w,GCo,mat(0x8d949c,{metalness:.6}),0,.05,.42,.025,.06,.025,PI/2);cEyes(w,0,.1,-.18,.03);m(w,GCo,mat(0x3a7a3a),0,.14,-.18,.1,.12,.1)},
+ /* ----- Rare ----- */
+ fire(T,o,A,G){const f1=fireMat(0xff4a00,1.6),f2=fireMat(0xff9a00,1.8),f3=fireMat(0xffe14a,2);o.flames=[m(T,GCo,f1,0,.32,0,.26,.62,.26),m(T,GCo,f2,.05,.36,.04,.17,.56,.17),m(T,GCo,f3,-.02,.3,.08,.1,.4,.1)];
+  [-1,1].forEach(q=>m(T,GCo,f1,q*.18,.18,0,.09,.3,.09,0,0,q*.6));cEyes(T,0,.32,.17,.04,0x3a0a00);m(T,GS,basic(0x3a0a00),0,.22,.2,.04,.025,.01,0,0,0,1);o.wep=cG(T,0,.3,.2);o.wep0=.2;o.pulse=T},
+ icearch(T,o,A,G){const ic=mat(0xbff3ff,{emissive:0x3aa8d8,emissiveIntensity:.5,roughness:.1,transparent:true,opacity:.92,flatShading:true});m(T,GO,ic,0,.25,0,.17,.3,.17);[-1,1].forEach(s=>m(T,GO,ic,s*.17,.14,-.03,.08,.15,.08,0,0,s*.3));
+  const w=cG(T,0,.55,0);o.wep=w;o.wep0=0;m(w,GArc,ic,0,0,.12,.26,.26,.26,PI/2,0,0);m(w,GB,mat(0xffffff,{emissive:0xbff3ff}),0,0,.12,.5,.008,.008,0,0,0,1);m(w,GO,G,0,0,.3,.04,.04,.12,0,0,0,1);cEyes(T,0,.32,.15,.035,0x1a6fd0);
+  o.spin=[[cG(T,0,.25,0),'y',1.2]];for(let i=0;i<4;i++){const a=i/4*PI*2;m(o.spin[0][0],GO,ic,Math.cos(a)*.3,0,Math.sin(a)*.3,.03,.06,.03,0,0,0,1)}},
+ bow(T,o){[-1,1].forEach(s=>{m(T,GC,BL(),s*.2,.1,.12,.09,.04,.09,0,0,PI/2);m(T,GC,BL(),s*.2,.1,-.15,.09,.04,.09,0,0,PI/2)});m(T,GB,WD2(),0,.14,0,.34,.08,.44);
+  const w=cG(T,0,.32,0);o.wep=w;o.wep0=0;m(w,GB,WD(),0,0,0,.09,.09,.6);m(w,GArc,mat(0x2a5a2a),0,0,.18,.36,.36,.36,PI/2,0,0);m(w,GB,mat(0xffd23f),0,0,.18,.7,.012,.012,0,0,0,1);
+  m(w,GC,WD(),0,.06,.06,.018,.7,.018,PI/2);m(w,GCo,mat(0xffd23f,{metalness:.6}),0,.06,.44,.04,.1,.04,PI/2);cEyes(w,0,.1,-.25,.03)},
+ cannon(T,o){[-1,1].forEach(s=>{m(T,GC,WD2(),s*.2,.15,0,.15,.04,.15,0,0,PI/2);m(T,GTt,BL(),s*.2,.15,0,.15,.15,.4,0,PI/2,0)});m(T,GB,WD(),0,.2,-.02,.32,.12,.36);
+  const w=cG(T,0,.33,0);o.wep=w;o.wep0=0;w.rotation.x=-.25;m(w,GC,mat(0x222222,{metalness:.6,roughness:.35}),0,0,.08,.11,.5,.11,PI/2);m(w,GS,mat(0x222222,{metalness:.6}),0,0,-.17,.12);m(w,GTk,mat(0x333333,{metalness:.6}),0,0,.33,.1,.1,.1);
+  cEyes(w,0,.11,0,.035);m(T,GS,mat(0x111111),.12,.08,.22,.06);m(T,GS,mat(0x111111),.2,.08,.18,.06)},
+ zap(T,o,A,G){m(T,GC,mat(0x222428),0,.25,0,.2,.42,.2);m(T,GC,mat(0xffd23f,{metalness:.3}),0,.36,0,.205,.2,.205);m(T,GC,mat(0xb8bcc4,{metalness:.8}),0,.5,0,.07,.06,.07);
+  m(T,GB,mat(0xffffff),0,.36,.2,.08,.02,.01,0,0,0,1);m(T,GB,mat(0xffffff),0,.36,.2,.02,.08,.01,0,0,0,1);cEyes(T,0,.2,.19,.04);[-1,1].forEach(s=>{m(T,GC,BL(),s*.24,.2,0,.02,.2,.02,0,0,s*1.2);m(T,GS,mat(0x2a2a30),s*.33,.15,0,.04)});
+  o.orb=m(T,GS,G,0,.62,0,.06,.06,.06,0,0,0,1);o.wep=cG(T,0,.62,0);o.wep0=0;o.spin=[[cG(T,0,.62,0),'y',4]];for(let i=0;i<3;i++){const a=i/3*PI*2;m(o.spin[0][0],GTet,G,Math.cos(a)*.13,0,Math.sin(a)*.13,.03,.05,.03,0,0,0,1)}},
+ coach(T,o,A,G){m(T,GC,BL(),0,.35,0,.03,.7,.03);m(T,GC,mat(0xd6453d),0,.05,0,.18,.1,.18);const w=cG(T,0,.62,0);o.wep=w;o.wep0=0;[-1,1].forEach(s=>{const h=cG(w,s*.08,0,0);h.rotation.y=s*.5;m(h,GCyT,mat(0xffffff,{roughness:.4}),0,0,.13,.07,.24,.07,-PI/2);m(h,GC,mat(0xd6453d),0,0,.26,.13,.02,.13,PI/2);m(h,GC,basic(0x222222),0,0,.27,.11,.01,.11,PI/2,0,0,1)});
+  m(T,GB,mat(0xffd23f),.1,.82,0,.18,.12,.01);m(T,GS,GOLD,0,.73,0,.04);cEyes(T,0,.62,.03,.03);m(T,GTt,mat(0xffffff),0,.35,0,.06,.06,.6,PI/2);o.aura=m(T,GTt,G,0,.04,0,.55,.55,.55,PI/2,0,0,1)},
+ hammer(T,o){const me=mat(0x8d949c,{metalness:.7,roughness:.3});m(T,GB,mat(0x5a5e64,{metalness:.5}),0,.18,0,.4,.32,.34);m(T,GB,mat(0xffd23f),0,.18,.175,.42,.06,.01);for(let i=0;i<4;i++)m(T,GB,basic(0x111111),-.15+i*.1,.18,.18,.05,.06,.012,0,0,.6,1);
+  cEyes(T,0,.27,.17,.035,0xff3a1a);m(T,GC,me,0,.42,-.1,.05,.18,.05);const a=cG(T,0,.48,-.1);o.arm=a;o.arm0=-.9;a.rotation.x=-.9;m(a,GC,WD(),0,.25,0,.035,.5,.035);m(a,GB,me,0,.52,0,.22,.14,.14);o.slam=1},
+ twin(T,o,A,G){m(T,GC,BL(),0,.1,0,.2,.2,.2);m(T,GS,mat(0x2f6bd8,{metalness:.3,roughness:.3}),0,.28,0,.24,.2,.24);m(T,GB,mat(0x111a2a),0,.32,.2,.26,.06,.04);[-1,1].forEach(s=>eyeGlow(T,s*.07,.32,.225,.025,0x3fa9ff,3));
+  const w=cG(T,0,.26,.1);o.wep=w;o.wep0=.1;[-1,1].forEach(s=>{const bb=cBarrel(w,0,.05,.04,.32,mat(0x30343c,{metalness:.5}));bb.position.x=s*.16;m(w,GB,A,s*.16,0,.38,.06,.06,.04)});m(T,GC,mat(0x8d949c,{metalness:.8}),0,.48,0,.015,.12,.015);m(T,GS,G,0,.55,0,.025,.025,.025,0,0,0,1)},
+ toxic(T,o,A,G){const b=mat(0xe6c619,{metalness:.3,roughness:.5});m(T,GC,b,0,.28,0,.22,.5,.22);[.1,.28,.46].forEach(y=>m(T,GTt,mat(0x8a7a10,{metalness:.5}),0,y,0,.225,.225,.6,PI/2));
+  m(T,GC,mat(0x111111),0,.28,.215,.1,.01,.1,PI/2);for(let i=0;i<3;i++){const a=i/3*PI*2+PI/2;m(T,GHC,mat(0xe6c619),Math.cos(a)*.05,.28+Math.sin(a)*.05,.22,.04,.01,.04,PI/2,a,0)}
+  const goo=mat(0x6cff3a,{emissive:0x3acc10,emissiveIntensity:.8,roughness:.2});m(T,GS,goo,0,.53,0,.2,.05,.2);m(T,GS,goo,.15,.36,.17,.05,.12,.04);m(T,GS,goo,.12,.02,.25,.12,.02,.1);cEyes(T,0,.55,.12,.035,0x2a6a10);
+  o.bobs=[];for(let i=0;i<3;i++){const bb=m(T,GS,goo,(i-1)*.08,.65,0,.03,.03,.03,0,0,0,1);o.bobs.push([bb,.65,i*2.1,.08])}o.wep=cG(T,0,.55,.1);o.wep0=.1},
+ /* ----- Epic ----- */
+ dragon(T,o,A,G){const gr=mat(0x2a8a3a,{roughness:.45}),bel=mat(0xe8d070,{roughness:.6});m(T,GS,gr,0,.26,-.02,.2,.2,.24);m(T,GS,bel,0,.24,.1,.13,.15,.12);[-1,1].forEach(s=>{m(T,GC,gr,s*.12,.07,.02,.05,.14,.05);m(T,GCo,mat(0xffffff),s*.12,.0,.08,.015,.04,.015,PI/2)});
+  const h=cG(T,0,.5,.1);o.wep=h;o.wep0=.1;m(h,GS,gr,0,0,0,.15,.13,.15);m(h,GB,gr,0,-.03,.13,.14,.09,.14);[-1,1].forEach(s=>{m(h,GCo,mat(0xe8d070),s*.07,.13,-.03,.025,.1,.025,-.4,0,-s*.3);eyeGlow(h,s*.07,.05,.11,.025,0xffd23f,1);m(h,GS,basic(0x111111),s*.04,-.01,.2,.012,.012,.012,0,0,0,1)});
+  for(let i=0;i<4;i++)m(T,GCo,mat(0xff6a00),0,.48-i*.09,-.2-i*.02,.03,.07,.03,-.5);const t=cG(T,0,.18,-.22);m(t,GCo,gr,0,0,-.12,.07,.3,.07,-PI/2.3);
+  o.wings=[];[-1,1].forEach(s=>{const wg=cG(T,s*.15,.38,-.1);m(wg,GTet,mat(0x1e6a2a,{side:TH.DoubleSide,roughness:.5}),s*.15,.06,0,.2,.2,.02,0,0,s*.5);o.wings.push(wg)});o.flameMat=G},
+ storm(T,o,A,G){const cl=mat(0x5a5e74,{roughness:.9}),cl2=mat(0x6e7288,{roughness:.9});const P=cG(T,0,.5,0);o.bobs=[[P,.5,0,.05]];[[0,0,0,.2],[.17,-.03,0,.15],[-.17,-.03,0,.15],[.08,.1,-.05,.14],[-.08,.08,.05,.13],[0,-.05,.12,.12]].forEach(([x,y,z,r],i)=>m(P,GS,i%2?cl2:cl,x,y,z,r,r*.85,r));
+  cEyes(P,0,0,.17,.04,0xffd23f);hatOn(cG(P,0,.1,0),'wizard',0x3a3a8a);const w=cG(P,0,-.2,0);o.wep=w;o.wep0=0;
+  [[0,0,0,0],[.04,-.12,0,-.6],[-.01,-.24,0,.4]].forEach(([x,y,z,rz])=>m(w,GB,G,x,y,z,.04,.14,.03,0,0,rz,1));o.bolt=w;
+  for(let i=0;i<4;i++)m(T,GC,mat(0x9fd8ff,{transparent:true,opacity:.6}),(i-1.5)*.1,.18-(i%2)*.06,.05,.008,.12,.008,0,0,0,1)},
+ sniperE(T,o){const cm=mat(0x3a4a2a,{roughness:.8}),cm2=mat(0x5a6a3a,{roughness:.8});m(T,GB,cm,0,.12,0,.42,.16,.46);[-1,1].forEach(s=>{m(T,GB,mat(0x222222),s*.23,.08,0,.08,.14,.5);for(let i=0;i<3;i++)m(T,GC,BL(),s*.23,.08,-.16+i*.16,.05,.1,.05,0,0,PI/2)});
+  const w=cG(T,0,.28,0);o.wep=w;o.wep0=0;m(w,GB,cm2,0,0,0,.26,.14,.26);cBarrel(w,.02,.1,.03,.6,BL());m(w,GC,mat(0x222222),0,.02,.72,.045,.08,.045,PI/2);m(w,GC,BL(),0,.12,.02,.035,.2,.035,PI/2);m(w,GC,mat(0x3fa9ff,{emissive:0x1a6fd0}),0,.12,.125,.03,.01,.03,PI/2);
+  [-1,1].forEach(s=>eyeGlow(w,s*.06,.02,.13,.022,0xff3a1a,2.5));m(w,GS,cm,.08,.08,-.05,.06,.05,.06)},
+ minigun(T,o,A,G){[0,1,2].forEach(i=>{const a=i/3*PI*2;m(T,GC,BL(),Math.cos(a)*.15,.15,Math.sin(a)*.15,.025,.34,.025,Math.sin(a)*.45,0,-Math.cos(a)*.45)});m(T,GS,mat(0x5a5e64,{metalness:.6}),0,.32,0,.13);
+  const w=cG(T,0,.38,0);o.wep=w;o.wep0=0;m(w,GB,mat(0x5a5e64,{metalness:.6,roughness:.3}),0,0,-.02,.22,.18,.26);m(w,GB,mat(0xffa500),0,.095,-.02,.22,.01,.26);eyeGlow(w,0,.03,.11,.03,0xffa500,3);
+  const br=cG(w,0,0,.22);o.spin=[[br,'z',2,0,1]];for(let i=0;i<6;i++){const a=i/6*PI*2;m(br,GC,BL(),Math.cos(a)*.05,Math.sin(a)*.05,.14,.015,.32,.015,PI/2)}m(br,GC,mat(0x30343c),0,0,.3,.08,.02,.08,PI/2);m(br,GC,mat(0x30343c),0,0,.04,.08,.03,.08,PI/2);
+  m(w,GB,mat(0xd4a017,{metalness:.6}),-.15,-.04,0,.06,.1,.2)},
+ dj(T,o,A,G){m(T,GB,mat(0x111116,{roughness:.4}),0,.32,0,.46,.6,.3);const pink=G;o.woof=[];[[0,.42,.1],[0,.18,.07]].forEach(([x,y,r])=>{m(T,GC,mat(0x2a2a30),x,y,.15,r+.02,.02,r+.02,PI/2);const c=m(T,GC,mat(0x3a3a44,{roughness:.3}),x,y,.165,r,.02,r,PI/2);o.woof.push([c,r]);m(T,GTt,pink,x,y,.17,r+.015,r+.015,.6,0,0,0,1)});
+  for(let i=0;i<4;i++)m(T,GB,i%2?pink:mat(0x3fa9ff,{emissive:0x3fa9ff,emissiveIntensity:1.2}),-.16+i*.107,.58,.155,.06,.03,.01,0,0,0,1);m(T,GTt,mat(0x18181c),0,.62,0,.2,.2,1.2,0,0,0);[-1,1].forEach(s=>m(T,GC,pink,s*.2,.62,0,.06,.05,.06,0,0,PI/2));
+  o.aura=m(T,GTt,G,0,.04,0,.55,.55,.55,PI/2,0,0,1);o.bobs=[];for(let i=0;i<3;i++){const n=m(T,GB,pink,(i-1)*.18,.8,0,.03,.08,.01,0,0,0,1);o.bobs.push([n,.8,i*1.7,.07])}},
+ plasma(T,o,A,G){m(T,GC,mat(0x3a2a5a,{metalness:.5}),0,.06,0,.2,.12,.2);m(T,GCyT,mat(0x4a3a6a,{metalness:.6,roughness:.3}),0,.3,0,.05,.4,.05);[.2,.32,.44].forEach((y,i)=>m(T,GTk,mat(0xb8bcc4,{metalness:.8,roughness:.2}),0,y,0,.11-i*.02,.11-i*.02,.08,PI/2));
+  o.orb=m(T,GS,G,0,.66,0,.12,.12,.12,0,0,0,1);const w=cG(T,0,.66,0);o.wep=w;o.wep0=0;o.pulse=o.orb;o.spin=[[cG(T,0,.66,0),'y',2],[cG(T,0,.66,0),'x',1.4]];m(o.spin[0][0],GTt,G,0,0,0,.2,.2,.3,PI/2,0,0,1);m(o.spin[1][0],GTt,G,0,0,0,.18,.18,.3,0,0,0,1);cEyes(T,0,.66,.11,.03)},
+ missile(T,o){m(T,GB,mat(0x5a6a3a,{roughness:.7}),0,.12,0,.42,.14,.44);[-1,1].forEach(s=>m(T,GB,mat(0x222222),s*.23,.06,0,.06,.12,.46));
+  const w=cG(T,0,.3,0);o.wep=w;o.wep0=0;w.rotation.x=-.35;m(w,GB,mat(0x6a7a4a),0,0,0,.34,.2,.36);for(let i=0;i<4;i++){const x=(i%2-.5)*.15,y=(Math.floor(i/2)-.5)*.09;m(w,GC,mat(0x222222),x,y,.18,.045,.02,.045,PI/2);m(w,GCo,mat(0xd6453d),x,y,.2,.035,.06,.035,PI/2)}
+  cEyes(T,0,.17,.22,.035)},
+ fqueen(T,o,A,G){const ic=mat(0xdff6ff,{roughness:.15,metalness:.1}),ic2=mat(0xa8e0ff,{roughness:.1,emissive:0x5fc6e8,emissiveIntensity:.4});m(T,GB,ic,0,.15,0,.4,.3,.36);
+  [[-.2,-.18],[.2,-.18],[-.2,.18],[.2,.18]].forEach(([x,z])=>{m(T,GC,ic,x,.25,z,.07,.5,.07);m(T,GCo,ic2,x,.58,z,.08,.18,.08)});m(T,GC,ic,0,.4,0,.1,.5,.1);m(T,GCo,ic2,0,.74,0,.11,.24,.11);
+  m(T,GB,mat(0x3a7ab8),0,.1,.185,.1,.14,.01);hatOn(cG(T,0,.63,0),'crown',0);cEyes(T,0,.38,.1,.03,0x1a6fd0);o.wep=cG(T,0,.5,.2);o.wep0=.2;o.spin=[[cG(T,0,.3,0),'y',-.8]];for(let i=0;i<6;i++){const a=i/6*PI*2;m(o.spin[0][0],GO,ic2,Math.cos(a)*.34,0,Math.sin(a)*.34,.03,.05,.03,0,0,0,1)}},
+ samurai(T,o,A,G){const P=cG(T,0,.45,0);o.bobs=[[P,.45,0,.04]];const red=mat(0x8a1e2e,{roughness:.4}),gd=GOLD;m(P,new TH.SphereGeometry(1,14,8,0,PI*2,0,PI/1.8),red,0,0,0,.18,.16,.18);
+  m(P,GC,red,0,-.04,0,.24,.03,.24);[-1,1].forEach(s=>{m(P,GB,red,s*.17,-.1,0,.06,.12,.2,0,0,s*.3)});m(P,GTet,gd,0,.13,.08,.1,.12,.02,0,0,0);m(P,GB,mat(0x111116),0,-.06,.13,.18,.07,.06);[-1,1].forEach(s=>eyeGlow(P,s*.05,-.05,.165,.018,0xff3a1a,3));
+  const sw=cG(T,0,.45,0);o.spin=[[sw,'y',1.5]];[-1,1].forEach(s=>{const k=cG(sw,s*.3,0,0);k.rotation.z=s*.3;m(k,GB,mat(0xe8ecf4,{metalness:.9,roughness:.15}),0,.15,0,.02,.4,.04);m(k,GB,gd,0,-.06,0,.08,.02,.06);m(k,GC,mat(0x111116),0,-.13,0,.02,.12,.02)});o.wep=cG(T,0,.45,0);o.wep0=0;
+  m(T,GC,mat(0x3a2a2a),0,.08,0,.16,.12,.16)},
+ /* ----- Legendary ----- */
+ titan(T,o,A,G){const me=mat(0x5a5e64,{metalness:.7,roughness:.3}),y=mat(0xffd23f,{metalness:.4});[-1,1].forEach(s=>{m(T,GB,me,s*.12,.12,0,.12,.24,.14);m(T,GB,y,s*.12,.02,.03,.14,.05,.2)});m(T,GB,me,0,.42,0,.42,.34,.3);m(T,GB,y,0,.42,.155,.3,.06,.01);
+  m(T,GB,mat(0x111a2a),0,.68,.05,.24,.16,.2);m(T,GB,mat(0x3fa9ff,{emissive:0x3fa9ff,emissiveIntensity:2}),0,.68,.155,.18,.04,.01,0,0,0,1);hatOn(cG(T,0,.68,0),'horns',0xffd23f);
+  m(T,GB,me,-.27,.4,0,.1,.3,.12);const a=cG(T,.27,.55,0);o.arm=a;o.arm0=-1.3;a.rotation.x=-1.3;m(a,GB,me,0,-.12,0,.1,.26,.12);m(a,GC,WD2(),0,.12,0,.03,.4,.03);m(a,GB,y,0,.34,0,.26,.16,.16);m(a,GB,me,0,.34,0,.28,.06,.18);o.slam=1;o.aura=m(T,GTt,G,0,.04,0,.55,.55,.55,PI/2,0,0,1)},
+ phoenix(T,o,A,G){const f1=fireMat(0xff6a00,1.3),f2=fireMat(0xffd23f,1.6),f3=fireMat(0xff2a00,1.2);const P=cG(T,0,.42,0);o.bobs=[[P,.42,0,.06]];m(P,GS,f1,0,0,0,.13,.13,.18);const h=cG(P,0,.12,.13);m(h,GS,f1,0,0,0,.09);m(h,GCo,f2,0,-.01,.1,.03,.08,.03,PI/2);[-1,1].forEach(s=>eyeGlow(h,s*.045,.02,.07,.015,0xffffff,3));
+  for(let i=0;i<3;i++)m(h,GCo,f2,(i-1)*.04,.1,-.03,.02,.1,.02,-.4,0,(i-1)*.4);for(let i=0;i<5;i++)m(P,GCo,i%2?f2:f3,(i-2)*.05,-.04,-.25,.04,.3,.02,-PI/2.4,0,(i-2)*.25);
+  o.wings=[];[-1,1].forEach(s=>{const wg=cG(P,s*.1,.03,0);[0,1,2].forEach(j=>m(wg,GCo,j%2?f2:f1,s*(.12+j*.08),.03-j*.02,0,.05,.32-j*.05,.02,0,0,-s*(1.2+j*.25)));o.wings.push(wg)});o.wep=cG(T,0,.42,.15);o.wep0=.15},
+ galaxy(T,o,A,G){const pl=mat(0x6a35a8,{roughness:.5,emissive:0x2a0060,emissiveIntensity:.5});const P=cG(T,0,.48,0);o.bobs=[[P,.48,0,.04]];m(P,GS,pl,0,0,0,.2);m(P,GS,mat(0xb05cff,{roughness:.5}),.07,.08,.12,.06,.05,.05);m(P,GS,mat(0x3a1a6a),-.1,-.06,.13,.05);
+  m(P,GTk,mat(0xe8c8ff,{emissive:0xb05cff,emissiveIntensity:.8}),0,0,0,.32,.32,.05,PI/2.4,0,.2);cEyes(P,0,.03,.17,.035,0x1a0040);const orb=cG(T,0,.48,0);o.spin=[[orb,'y',1.5]];
+  m(orb,GS,mat(0xbff3ff,{emissive:0x5fc6e8,emissiveIntensity:1}),.4,0,0,.05,.05,.05,0,0,0,1);m(orb,GS,mat(0xffd23f,{emissive:0xffa000,emissiveIntensity:1}),-.38,.08,.1,.04,.04,.04,0,0,0,1);for(let i=0;i<6;i++){const a=i/6*PI*2;m(orb,GO,mat(0xffffff,{emissive:0xffffff,emissiveIntensity:2}),Math.cos(a)*.3,.25+Math.sin(i*3)*.05,Math.sin(a)*.3,.015,.025,.015,0,0,0,1)}o.wep=cG(T,0,.48,0);o.wep0=0;o.pulse=P},
+ railgun(T,o,A,G){m(T,GC,mat(0x2a2a33,{metalness:.6}),0,.1,0,.24,.2,.24);m(T,GC,mat(0x3fa9ff,{emissive:0x1a6fd0,emissiveIntensity:1}),0,.2,0,.245,.02,.245);
+  const w=cG(T,0,.34,0);o.wep=w;o.wep0=0;m(w,GB,mat(0x2a2a33,{metalness:.7,roughness:.25}),0,0,-.05,.24,.18,.3);[-1,1].forEach(s=>m(w,GB,mat(0x8d949c,{metalness:.9,roughness:.2}),s*.06,0,.3,.04,.05,.6));for(let i=0;i<4;i++)m(w,GTk,G,0,0,.1+i*.13,.09,.09,.05,0,0,0,1);
+  hatOn(cG(w,0,.02,-.05),'helm',0x3fa9ff);[-1,1].forEach(s=>eyeGlow(w,s*.06,.03,.11,.02,0x3fa9ff,3));o.aura=m(T,GTt,G,0,.04,0,.55,.55,.55,PI/2,0,0,1)},
+ kingcoach(T,o,A,G){m(T,GB,mat(0x3a2a1a,{roughness:.6}),0,.08,0,.3,.16,.3);m(T,GB,GOLD,0,.17,.152,.16,.05,.01);m(T,GC,GOLD,0,.24,0,.05,.16,.05);m(T,GCyT,GOLD,0,.36,0,.1,.08,.1,PI);
+  const cup=cG(T,0,.5,0);o.bobs=[[cup,.5,0,.02]];m(cup,GCyT,GOLD,0,.08,0,.2,.32,.2,PI);[-1,1].forEach(s=>m(cup,GTt,GOLD,s*.2,.1,0,.08,.1,.5,0,0,0));m(cup,GC,mat(0xd6453d),0,.24,0,.19,.01,.19);cEyes(cup,0,.08,.15,.035);
+  hatOn(cG(cup,0,.15,0),'crown',0);o.wep=cG(T,0,.5,0);o.wep0=0;o.aura=m(T,GTt,G,0,.04,0,.55,.55,.55,PI/2,0,0,1)},
+ blackhole(T,o,A,G){const P=cG(T,0,.48,0);m(P,GS,basic(0x000000),0,0,0,.17);const disc=cG(P,0,0,0);disc.rotation.x=1.2;o.spin=[[disc,'z',2.2],[cG(T,0,.48,0),'y',-1.4]];
+  m(disc,GTk,mat(0x6a00ff,{emissive:0x6a00ff,emissiveIntensity:1.6}),0,0,0,.28,.28,.12,0,0,0,1);m(disc,GTk,mat(0xff3cf0,{emissive:0xff3cf0,emissiveIntensity:1.4}),0,0,0,.36,.36,.06,0,0,0,1);
+  for(let i=0;i<8;i++){const a=i/8*PI*2;m(o.spin[1][0],GS,mat(0xb05cff,{emissive:0xb05cff,emissiveIntensity:1.5}),Math.cos(a)*(.42+i%2*.06),Math.sin(i*2)*.1,Math.sin(a)*(.42+i%2*.06),.02,.02,.02,0,0,0,1)}
+  [-1,1].forEach(s=>eyeGlow(P,s*.06,.03,.16,.022,0xb05cff,3));o.wep=cG(T,0,.48,0);o.wep0=0;o.pulse=P;m(T,GC,mat(0x1a1030),0,.06,0,.14,.12,.14)},
+ /* ----- Mythic ----- */
+ shadow(T,o,A,G){const dk=mat(0x0a0a0e,{roughness:.5});const P=cG(T,0,.1,0);o.bobs=[[P,.1,0,.05]];m(P,GCo,dk,0,.32,0,.24,.6,.24);m(P,GS,dk,0,.62,.02,.14);m(P,new TH.SphereGeometry(1,14,8,0,PI*2,0,PI/1.6),mat(0x111116),0,.66,-.01,.16,.16,.17);
+  [-1,1].forEach(s=>eyeGlow(P,s*.05,.63,.13,.025,0xff1a1a,4));for(let i=0;i<5;i++)m(P,GCo,dk,(i-2)*.09,.04,.15-Math.abs(i-2)*.05,.05,.14,.05,PI,0,0);
+  const bl=cG(T,0,.45,0);o.spin=[[bl,'y',3]];for(let i=0;i<3;i++){const a=i/3*PI*2;const k=cG(bl,Math.cos(a)*.32,0,Math.sin(a)*.32);k.rotation.y=-a;m(k,GB,mat(0x2a0a0a,{emissive:0xff1a1a,emissiveIntensity:.8}),0,0,0,.02,.04,.24)}o.wep=cG(T,0,.5,.1);o.wep0=.1},
+ thor(T,o,A,G){const P=cG(T,0,.46,0);o.bobs=[[P,.46,0,.05]];P.rotation.z=.2;const me=mat(0xb8bcc4,{metalness:.9,roughness:.2});m(P,GB,me,0,.12,0,.34,.2,.2);m(P,GB,mat(0x2a4aa8),0,.12,0,.35,.06,.21);[-1,1].forEach(s=>m(P,GB,me,s*.18,.12,0,.02,.22,.22));
+  m(P,GC,mat(0x5a3a1a,{roughness:.8}),0,-.16,0,.04,.4,.04);m(P,GC,mat(0x2a4aa8),0,-.3,0,.045,.12,.045);m(P,GS,GOLD,0,-.38,0,.05);[-1,1].forEach(s=>{m(P,GTet,mat(0xffffff),s*.2,.28,0,.1,.06,.02,0,0,s*.6);eyeGlow(P,s*.06,.14,.11,.022,0xffd23f,3)});
+  const orb=cG(T,0,.46,0);o.spin=[[orb,'y',2.5]];for(let i=0;i<4;i++){const a=i/4*PI*2;m(orb,GO,G,Math.cos(a)*.34,Math.sin(i*1.7)*.1,Math.sin(a)*.34,.03,.06,.03,0,0,0,1)}o.wep=cG(T,0,.46,0);o.wep0=0;o.pulse=P},
+ rider(T,o,A,G){const cl=mat(0xffffff,{roughness:.9});[[0,.15,0,.17],[.15,.12,0,.13],[-.15,.12,0,.13],[0,.12,.12,.12],[0,.12,-.12,.12]].forEach(([x,y,z,r])=>m(T,GS,cl,x,y,z,r,r*.8,r));cEyes(T,0,.17,.15,.035);
+  const rb=cG(T,0,.25,0);o.bobs=[[rb,.25,0,.03]];[0xff3b3b,0xff9a1a,0xffe14a,0x4cd964,0x3fa9ff,0xb05cff].forEach((c,i)=>m(rb,GArc,mat(c,{emissive:c,emissiveIntensity:.5,roughness:.5}),0,0,0,.36-i*.045,.36-i*.045,.4,0,0,0));
+  hatOn(cG(rb,0,.14,0),'crown',0);const w=cG(T,0,.4,.1);o.wep=w;o.wep0=.1;m(w,GS,mat(0xff3b6b,{emissive:0xff3b6b,emissiveIntensity:.6}),0,0,0,.06)},
+ timem(T,o,A,G){const gl=mat(0xdff6ff,{transparent:true,opacity:.45,roughness:.05}),fr=mat(0x3a2a6a,{metalness:.4,roughness:.4});m(T,GC,fr,0,.06,0,.2,.06,.2);m(T,GC,fr,0,.74,0,.2,.06,.2);[0,1,2].forEach(i=>{const a=i/3*PI*2;m(T,GC,GOLD,Math.cos(a)*.17,.4,Math.sin(a)*.17,.015,.64,.015)});
+  m(T,GCo,gl,0,.56,0,.15,.3,.15,PI);m(T,GCo,gl,0,.24,0,.15,.3,.15);const sand=mat(0x4cffd0,{emissive:0x20a080,emissiveIntensity:.8});o.sand=m(T,GCo,sand,0,.16,0,.11,.14,.11);m(T,GCo,sand,0,.62,0,.07,.1,.07,PI);m(T,GC,sand,0,.4,0,.008,.3,.008,0,0,0,1);
+  cEyes(T,0,.42,.07,.03,0x3a2a6a);const ring=cG(T,0,.4,0);o.spin=[[ring,'y',-.7]];m(ring,GTt,G,0,0,0,.36,.36,.4,PI/2,0,0,1);for(let i=0;i<12;i++){const a=i/12*PI*2;m(ring,GB,G,Math.cos(a)*.36,0,Math.sin(a)*.36,.015,.04,.015,0,0,0,1)}
+  hatOn(cG(T,0,.75,0),'wizard',0x3a2a6a);o.wep=cG(T,0,.4,0);o.wep0=0;o.slam=1},
+ /* ----- Limited ----- */
+ santa(T,o,A,G){const r=mat(0xd6202a,{roughness:.4});m(T,GB,r,0,.17,0,.34,.16,.44);m(T,GB,r,0,.28,-.17,.34,.2,.1);[-1,1].forEach(s=>{m(T,GB,GOLD,s*.18,.05,0,.02,.02,.5);m(T,GTt,GOLD,s*.18,.1,.25,.05,.05,.4,0,PI/2,0)});m(T,GB,GOLD,0,.255,.22,.34,.02,.02);
+  const sack=m(T,GS,mat(0x8a5a2b,{roughness:.9}),0,.36,-.08,.15,.15,.13);[[0xffd23f,.0,.42,.05],[0x4cd964,-.1,.36,.08],[0x3fa9ff,.1,.37,.07]].forEach(([c,x,y,z])=>{m(T,GB,mat(c),x,y,z,.09,.09,.09);m(T,GB,mat(0xffffff),x,y,z,.095,.02,.095)});
+  hatOn(cG(T,0,.38,-.08),'santa',0);cEyes(T,0,.2,.225,.035);const w=cG(T,0,.42,.05);o.wep=w;o.wep0=.05;o.bobs=[[cG(T,0,0,0),0,0,.02]]},
+ cupid(T,o,A,G){const P=cG(T,0,.46,0);o.bobs=[[P,.46,0,.06]];const pk=mat(0xff3b6b,{roughness:.35,emissive:0x8a0020,emissiveIntensity:.3});[-1,1].forEach(s=>m(P,GS,pk,s*.08,.04,0,.12,.12,.1));m(P,GCo,pk,0,-.08,0,.14,.2,.1,PI);cEyes(P,0,.02,.09,.03);
+  m(P,GTt,mat(0xffe14a,{emissive:0xffc000,emissiveIntensity:1.5}),0,.24,0,.1,.1,.4,PI/2,0,0,1);o.wings=[];[-1,1].forEach(s=>{const wg=cG(P,s*.15,.04,-.04);[0,1].forEach(j=>m(wg,GS,mat(0xffffff,{roughness:.6}),s*(.08+j*.06),.03-j*.03,0,.09-j*.02,.05,.02,0,0,-s*.5));o.wings.push(wg)});
+  const w=cG(P,0,-.02,.12);o.wep=w;o.wep0=.12;m(w,GArc,mat(0xffd23f),0,0,0,.14,.14,.3,PI/2,0,0);m(w,GC,mat(0xff9bc0),0,0,.05,.008,.24,.008,PI/2);m(w,GCo,pk,0,0,.17,.02,.04,.02,PI/2)},
+ bunnyb(T,o,A,G){const wh=mat(0xf4f0ff,{roughness:.8});m(T,GS,wh,0,.22,0,.22,.2,.22);m(T,GS,wh,0,.48,.05,.15);[-1,1].forEach(s=>{m(T,GS,wh,s*.06,.72,0,.04,.15,.03,0,0,s*.15);m(T,GS,mat(0xff9bc0),s*.06,.72,.015,.022,.11,.01,0,0,s*.15);m(T,GS,wh,s*.12,.05,.1,.07,.04,.1)});
+  cEyes(T,0,.5,.17,.035,0x4a2a6a);m(T,GS,mat(0xff9bc0),0,.45,.2,.02,.015,.015);m(T,GS,wh,0,.18,-.23,.06);const w=cG(T,0,.28,.1);o.wep=w;o.wep0=.1;m(w,GC,mat(0xff9bc0),0,0,.15,.06,.22,.06,PI/2);m(w,GS,mat(0xb8e0ff),0,0,.28,.05,.065,.05)},
+ surfer(T,o,A,G){const wv=mat(0x3fa9ff,{roughness:.15,emissive:0x0a4a8a,emissiveIntensity:.3}),fo=mat(0xffffff,{roughness:.6});m(T,GS,wv,0,.12,0,.32,.14,.3);const cu=cG(T,0,.32,-.04);m(cu,GArc,wv,0,0,0,.2,.2,1.4,0,PI/2,0);m(cu,GS,fo,0,.2,.06,.07,.05,.12);m(cu,GS,fo,0,.14,.16,.05);
+  const bd=cG(T,0,.36,.12);o.bobs=[[bd,.36,0,.04]];bd.rotation.x=-.3;m(bd,GS,mat(0xffd23f,{roughness:.3}),0,0,0,.08,.02,.24);m(bd,GB,mat(0xd6453d),0,.015,0,.02,.005,.4,0,0,0,1);hatOn(cG(bd,0,.0,.02),'shades',0);
+  o.wep=cG(T,0,.3,.15);o.wep0=.15;for(let i=0;i<4;i++)m(T,GS,fo,Math.cos(i*1.6)*.28,.2,Math.sin(i*1.6)*.26,.04,.03,.04)},
+ pumpking(T,o,A,G){const pm=mat(0xff7a1a,{roughness:.6});for(let i=0;i<6;i++){const a=i/6*PI*2;m(T,GS,pm,Math.cos(a)*.08,.28,Math.sin(a)*.08,.17,.2,.17)}m(T,GC,mat(0x3a6a1a),0,.5,0,.03,.1,.03,0,0,.2);
+  const fc=fireMat(0xffd23f,2);[-1,1].forEach(s=>m(T,GTet,fc,s*.08,.33,.22,.04,.04,.01,0,0,PI/4,1));m(T,GB,fc,0,.22,.235,.16,.04,.01,0,0,0,1);for(let i=0;i<3;i++)m(T,GB,pm,(i-1)*.05,.24,.24,.02,.025,.01,0,0,0,1);
+  hatOn(cG(T,0,.38,0),'pumpcrown',0);o.wep=cG(T,0,.3,.2);o.wep0=.2;o.pulse=T;const v=cG(T,0,.1,0);for(let i=0;i<4;i++){const a=i/4*PI*2;m(v,GC,mat(0x3a6a1a),Math.cos(a)*.24,0,Math.sin(a)*.24,.015,.18,.015,0,0,PI/2.2)}},
+ /* ----- originals ----- */
+ rocket(T,o,A,G){const gr=mat(0x3a8a3a,{roughness:.5}),be=mat(0xb8d878);m(T,GS,gr,0,.32,-.04,.17,.2,.2);m(T,GS,be,0,.28,.08,.11,.14,.1);[-1,1].forEach(s=>{m(T,GC,gr,s*.1,.08,0,.06,.18,.06);m(T,GB,gr,s*.1,.0,.05,.07,.03,.12);m(T,GC,gr,s*.14,.38,.13,.02,.08,.02,1.2)});
+  const h=cG(T,0,.55,.08);m(h,GS,gr,0,0,0,.13,.11,.15);m(h,GB,gr,0,-.03,.12,.12,.08,.14);m(h,GB,mat(0xffffff),0,-.08,.17,.1,.02,.06);[-1,1].forEach(s=>eyeGlow(h,s*.06,.05,.1,.022,0xffd23f,.8));
+  m(T,GCo,gr,0,.2,-.28,.08,.3,.08,-PI/2.4);const w=cG(T,.0,.48,-.18);o.wep=w;o.wep0=-.18;m(w,GC,mat(0xd6453d),.14,0,.1,.05,.36,.05,PI/2);m(w,GC,mat(0xd6453d),-.14,0,.1,.05,.36,.05,PI/2);m(w,GCo,mat(0xffffff),.14,0,.32,.05,.1,.05,PI/2);m(w,GCo,mat(0xffffff),-.14,0,.32,.05,.1,.05,PI/2);m(w,GB,BL(),0,0,0,.3,.05,.05)},
+ ninja(T,o,A,G){const dk=mat(0x23232b,{roughness:.5});const P=cG(T,0,.42,0);o.bobs=[[P,.42,0,.04]];m(P,GS,dk,0,0,0,.2);m(P,GTt,mat(0xd6453d),0,.06,0,.2,.2,.5,PI/2);m(P,GB,mat(0xd6453d),-.05,.06,-.22,.03,.12,.03,0,0,.5);m(P,GB,mat(0xd6453d),.05,.06,-.22,.03,.12,.03,0,0,-.5);
+  m(P,GB,mat(0xf2c39a),0,.05,.16,.18,.06,.06);[-1,1].forEach(s=>m(P,GS,basic(0x111111),s*.05,.05,.195,.018,.024,.01,0,0,0,1));const st=cG(T,0,.42,0);o.spin=[[st,'y',3]];
+  for(let i=0;i<3;i++){const a=i/3*PI*2;const s=shuriken(st,.09);s.position.set(Math.cos(a)*.34,0,Math.sin(a)*.34);o.stars=(o.stars||[]).concat(s)}o.wep=cG(T,0,.42,.1);o.wep0=.1}
+};
+function creModel(o,k,head){const U=UNITS[k],L=U.look||{acc:0xffffff};o.gen=true;o.cre=true;o.arch=U.arch;const T=cG(head,0,0,0);o.turn=T;
+ const A=mat(L.acc,{roughness:.35,metalness:.3}),G=new TH.MeshStandardMaterial({color:C(L.acc),emissive:C(L.acc),emissiveIntensity:1.2});o.glow=G;
+ CRE[k](T,o,A,G);if(!o.wep){o.wep=cG(T,0,.4,0);o.wep0=0}if(o.wep0==null)o.wep0=o.wep.position.z;
+ const ti=RORDER.indexOf(U.r);if(ti>=3&&!o.aura)o.aura=m(head,GTt,G,0,.04,0,.5,.5,.5,PI/2,0,0,1)}
+function animCre(o,t,rt){const s=t.recoil||0;
+ o.turn.rotation.y+=(((t.ang||0)-o.turn.rotation.y+PI*3)%(PI*2)-PI)*.35;
+ if(o.wep)o.wep.position.z=o.wep0-s*.08;
+ if(o.arm)o.arm.rotation.x=o.arm0+s*(o.slam?1.6:1.8);
+ if(o.slam)o.turn.position.y=s>0?Math.sin((1-s)*PI)*.12:0;
+ if(o.glow)o.glow.emissiveIntensity=1.2+s*2.5+Math.sin(rt*4)*.3;
+ if(o.spin)o.spin.forEach(([ob,ax,sp])=>{ob.rotation[ax]=rt*sp*(1+s*2)});
+ if(o.bobs)o.bobs.forEach(([ob,y0,ph,amp])=>{ob.position.y=y0+Math.sin(rt*2.2+ph)*amp});
+ if(o.pulse){if(!o.pb)o.pb=o.pulse.scale.clone();const sc=1+s*.12;o.pulse.scale.set(o.pb.x*sc,o.pb.y*sc,o.pb.z*sc)}
+ if(o.flames)o.flames.forEach((f,i)=>{f.scale.y=(i?[.56,.4][i-1]:.62)*(1+Math.sin(rt*9+i*2)*.12+s*.3)});
+ if(o.coin){o.coin.rotation.y=rt*3}
+ if(o.woof)o.woof.forEach(([w,r],i)=>{const sc=r*(1+Math.abs(Math.sin(rt*8+i*1.3))*.12);w.scale.x=w.scale.z=sc});
+ if(o.sticks)o.sticks.children.forEach((k,i)=>k.rotation.x=Math.sin(rt*10+i*PI)*.5);
+ if(o.stars)o.stars.forEach(st=>st.rotation.y=rt*20);
+ if(o.aura){o.aura.rotation.z=rt*2;o.aura.scale.setScalar(.52+Math.sin(rt*3)*.03)}
+ if(o.wings)o.wings.forEach((w,i)=>w.rotation.z=Math.sin(rt*6)*.35*(i?1:-1));
 }
 
 /* ---------- renderer, controls, player ---------- */
@@ -1996,7 +2175,7 @@ function frameStep(dt){RT+=dt;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.__MANUAL)frameStep(dt);requestAnimationFrame(loop)}
 function setRTfn(v){RT=v}
 boot();questDot();adminUI();requestAnimationFrame(loop);initCloud();
-window.__g={get M(){return M},get PROF(){return PROF},startMatch,simStep,hostAct,PL,NET,lobbyTick,matchTick,openRoll,UNITS,spawnBall,BK,UK,setRT:v=>{RT=v},setCave,startEmote,sendChat,frameStep,INP,avatarFor,animAvatar,LOBBY,newMatch,MAPS,stats,cam,PADS,hostAdmin,jumpScare,unitCard,UNITS2:UNITS};
+window.__g={get M(){return M},get PROF(){return PROF},startMatch,simStep,hostAct,PL,NET,lobbyTick,matchTick,openRoll,UNITS,spawnBall,BK,UK,setRT:v=>{RT=v},setCave,startEmote,sendChat,frameStep,INP,avatarFor,animAvatar,LOBBY,newMatch,MAPS,stats,cam,PADS,hostAdmin,jumpScare,unitCard,UNITS2:UNITS,unitModel,animUnit,R3};
 
 /* ---------- web version extras: server leaderboard ---------- */
 (()=>{let lastKey='';setInterval(()=>{try{if(!NET.room||!PROF)return;const w=PROF.wins||{};const mine={n:String(PROF.name||'You').slice(0,16),e:w.easy|0,nm:w.normal|0,h:w.hard|0,s:lbScore(PROF)};
