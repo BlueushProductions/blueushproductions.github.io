@@ -1800,7 +1800,11 @@ function parseLocal(t){t=t.toLowerCase();const num=(t.match(/\d+/)||[])[0];const
  if(/jump/.test(t)&&/high|super|power/.test(t))A.push({do:'jumppower',x:n||3});
  if(/giant|big|huge/.test(t))A.push({do:'size',x:n||3});if(/tiny|small/.test(t))A.push({do:'size',x:.4});
  if(/night/.test(t))A.push({do:'time',t:'night'});else if(/sunset/.test(t))A.push({do:'time',t:'sunset'});else if(/\bday\b/.test(t))A.push({do:'time',t:'day'});
- for(const k of BK){if(t.includes(BALLS[k].name.toLowerCase())||(k==='king'&&/anomaly/.test(t))||(k==='mega'&&/clown/.test(t))){if(/spawn|summon|bring|add/.test(t))A.push({do:'spawn',type:k,n:n||1})}}
+ const MW={red:/zombie/,speedy:/spider/,big:/golem|stone/,shield:/skeleton|knight/,ghost:/ghost/,split:/mama|big slime/,mini:/baby|slime/,heal:/bunny|healer/,spiky:/beetle/,bomb:/pumpkin|bomber|bomb/,rainbow:/unicorn|rainbow/,mega:/clown/,king:/anomal|king/};
+ const killy=/kill|destroy|eliminat|nuke/.test(t);
+ for(const k of BK){const re=MW[k]||new RegExp(BALLS[k].name.toLowerCase());if(!re.test(t)||(k==='mini'&&/mama|big slime/.test(t)))continue;if(killy)continue;
+  if(k==='king'&&MODE==='lobby'&&!/spawn|summon|bring|add/.test(t)){A.push({do:'teleport',to:'cave'});continue}
+  A.push({do:'spawn',type:k,n:n||1})}
  if(/teleport|go to|take me/.test(t)){for(const p in TELE)if(t.includes(p)){A.push({do:'teleport',to:p});break}}
  else if(/cave/.test(t))A.push({do:'cave'});
  if(/scare|jumpscare/.test(t))A.push({do:'scare'});
@@ -1819,7 +1823,7 @@ Player's wish: ${JSON.stringify(t)}`;
  if(!acts)acts=parseLocal(t);
  const done=acts.slice(0,10).map(applyAction).filter(Boolean);
  $('adGo').disabled=false;
- if(done.length){out.style.color='#4cd964';out.textContent=(say?say+'\n':'')+done.join(' · ');flash('#ffe14a');sfx('up')}else{out.style.color='#ffd23f';out.textContent=say||'🤔 I don\'t have that power yet. Try: "kill all monsters", "skip 3 waves", "make me giant", "spawn 10 zombies"…'}}
+ if(done.length){out.style.color='#4cd964';out.textContent=(say?say+'\n':'')+done.join(' · ');flash('#ffe14a');sfx('up')}else{out.style.color='#ffd23f';out.textContent=say||'🤔 I don\'t have that power yet. Try: "anomaly", "spawn 3 clowns", "kill all", "skip 3 waves", "make me giant", "fly", "night", "1000 coins"…'}}
 $('adGo').onclick=runCustom;$('adCmd').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();runCustom()}});
 $('adSkip1').onclick=()=>{const m=applyAction({do:'skip',n:1});toast(m,1.6);if(M)closePanels()};
 $('adSkip5').onclick=()=>{const m=applyAction({do:'skip',n:5});toast(m,1.6);if(M)closePanels()};
