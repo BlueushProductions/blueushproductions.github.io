@@ -2615,9 +2615,9 @@ function funBuild(){const S=LOBBY.scene;FUN.built=true;
  const tx=-2.6,tz=-3.4;FUN.cannon.target={x:tx,z:tz};
  {const s4=signMesh([[FL('💥 HUMAN CANNON','💥 CAÑÓN HUMANO'),64],[FL('Walk in behind it!','¡Entra por detrás!'),44]],2.8,1.1,'#ff4d5e');s4.position.set(C0.x+2,1.9,C0.z+.8);s4.rotation.y=PI;S.add(s4)}
  // ---- LOBBY BOTS ----
- const bots=[['🤖 Bob',{c:0}],['🤖 Mia',{c:1}],['🤖 Max',{c:2}]];
+ const bots=[['🤖 Bob'],['🤖 Mia'],['🤖 Max'],['🤖 Zara'],['🤖 Leo'],['🤖 Nova']];
  const lines=[FL('Have you tried the Obby? 🏃','¿Has probado el Obby? 🏃'),FL('Jump on the trampolines! 🤸','¡Salta en las camas elásticas! 🤸'),FL('The cannon is SO fun 💥','¡El cañón mola mucho! 💥'),FL('I heard there is a cave… 👁️','He oído que hay una cueva… 👁️'),FL('Endless mode is hard 😵','El modo Infinito es difícil 😵'),FL('Claim your daily reward! 📅','¡Reclama tu premio diario! 📅'),FL('Nice outfit! 👕','¡Bonita ropa! 👕'),FL('I want a Lucas\' Bananas 🍌','Quiero un Lucas\' Bananas 🍌')];
- bots.forEach(([nm],i)=>{const a=avatarFor('npc-'+nm+i,S,null);const ang=i*2.1;a.x=Math.cos(ang)*8;a.z=Math.sin(ang)*8+2;a.y=0;a.gy=0;FUN.npcs.push({a,nm,tx:a.x,tz:a.z,wait:1+i,say:4+i*5,lines,yaw:0,bub:null,bubT:0})})}
+ bots.forEach(([nm],i)=>{const a=avatarFor('npc-'+nm+i,S,null);const ang=i*1.05;a.x=Math.cos(ang)*(7+i%3*2);a.z=Math.sin(ang)*(7+i%3*2)+2;a.y=0;a.gy=0;FUN.npcs.push({a,nm,tx:a.x,tz:a.z,wait:1+i,say:4+i*5,lines,yaw:0,bub:null,bubT:0})})}
 function rampH(x,z){const R=FUN.ramp;if(!R)return null;const dx=x-R.A.x,dz=z-R.A.z;const t=dx*R.dir.x+dz*R.dir.z,side=-dx*R.dir.z+dz*R.dir.x;if(t<-.05||t>R.L+.05||Math.abs(side)>R.w/2)return null;return R.A.h+(R.B.h-R.A.h)*Math.max(0,Math.min(1,t/R.L))}
 function funFloor(x,z){let f=0;for(const p of FUN.plats){if(Math.abs(x-p.x)<p.w/2+.15&&Math.abs(z-p.z)<p.d/2+.15&&PL.y>=p.top-.55&&p.top>f)f=p.top}
  for(const t of FUN.tramps){if(Math.hypot(x-t.x,z-t.z)<t.r&&PL.y>=.0&&.36>f)f=.36}
@@ -2656,6 +2656,30 @@ function funTick(dt,rt){if(!FUN.built)funBuild();if(FLOORS!==funFloor)FLOORS=fun
   animAvatar(a,dt,a.x,0,a.z,n.yaw,moving,false,null);
   tagAt('npc'+n.nm,n.nm,a.x,2.35,a.z,'#bfe0ff');n.say-=dt;if(n.say<=0){n.say=12+Math.random()*14;n.bub=n.lines[Math.floor(Math.random()*n.lines.length)];n.bubT=5}
   if(n.bubT>0){n.bubT-=dt;tagAt('npcb'+n.nm,'💬 '+n.bub,a.x,2.85,a.z,'#ffffff')}}}
+/* bots answer chat */
+const BOTR=[
+ [/how are (you|u)|how r u|qu[eé] tal|c[oó]mo est[aá]s/i,['Hi {n}! I\'m great, thanks! And you? 😊','Super good! I just beat the Obby 🏆','Good! A bit dizzy from the cannon 😵'],['¡Hola {n}! Muy bien, gracias. ¿Y tú? 😊','¡Genial! Acabo de pasarme el Obby 🏆','¡Bien! Algo mareado por el cañón 😵']],
+ [/\b(hi|hello|hey|hola|buenas|yo|sup)\b/i,['Hi {n}! 👋','Hey {n}! Welcome to the lobby 😄','Hello {n}! Wanna race the Obby? 🏃'],['¡Hola {n}! 👋','¡Hey {n}! Bienvenido al lobby 😄','¡Hola {n}! ¿Echamos una carrera en el Obby? 🏃']],
+ [/\b(good|fine|great|bien|genial)\b/i,['Nice! 😎','Awesome! Let\'s play! 🎮'],['¡Guay! 😎','¡Genial! ¡A jugar! 🎮']],
+ [/obby|parkour/i,['The Obby is by the big tower! Beat my time 😏','Tip: the moving platforms are tricky!'],['¡El Obby está en la torre grande! Supera mi tiempo 😏','Truco: ¡las plataformas que se mueven son difíciles!']],
+ [/cannon|ca[nñ][oó]n/i,['Walk behind the cannon and BOOM 💥'],['Ponte detrás del cañón y ¡BUM! 💥']],
+ [/power|meteor|freeze|storm|poder/i,['Kill monsters to fill ⚡ then use Meteor, Freeze or Storm!'],['¡Mata monstruos para llenar ⚡ y usa Meteorito, Congelar o Tormenta!']],
+ [/gold|golden|dorado/i,['The Golden Monster is SO fast! Catch it for big coins ✨'],['¡El Monstruo Dorado es muy rápido! Atrápalo para muchas monedas ✨']],
+ [/unit|roll|best|mejor|unidad/i,['Lucas\' Bananas is my favorite 🍌','Try evolving your units after Rebirth 2!'],['Mi favorito es Lucas\' Bananas 🍌','¡Evoluciona tus unidades tras Rebirth 2!']],
+ [/bot|robot|real/i,['Yep, I\'m a lobby bot 🤖 Invite your friends to play with real people!'],['¡Sí, soy un bot del lobby 🤖! ¡Invita a tus amigos para jugar con gente real!']],
+ [/bye|adi[oó]s|chao|see (you|ya)/i,['Bye {n}! See you later 👋','Good luck in battle! ⚔️'],['¡Adiós {n}! Hasta luego 👋','¡Suerte en la batalla! ⚔️']],
+ [/lol|haha|jaja|xd|😂/i,['😂😂','Haha!'],['😂😂','¡Jajaja!']],
+ [/(thank|gracias)/i,['You\'re welcome! 😊'],['¡De nada! 😊']],
+ [/\?$/,['Hmm, good question! 🤔','I don\'t know… try asking a friend! 😅'],['Mmm, ¡buena pregunta! 🤔','No sé… ¡pregúntale a un amigo! 😅']],
+];
+function botReply(t){if(typeof MODE==='undefined'||MODE!=='lobby'||!FUN.npcs||!FUN.npcs.length)return;const es=(window.__LANG==='es')||/[ñ¿¡]|hola|qu[eé]|c[oó]mo/i.test(t);
+ let pick=null;for(const r of BOTR)if(r[0].test(t)){pick=es?r[2]:r[1];break}
+ if(!pick){if(Math.random()<.5)return;pick=es?['¡Mola! 😄','¡Vamos a jugar! 🎮','¡Sí! 👍']:['Cool! 😄','Let\'s play! 🎮','Yeah! 👍']}
+ const nm=(PROF.name||'friend').slice(0,14);const near=FUN.npcs.slice().sort((a,b)=>Math.hypot(PL.x-a.a.x,PL.z-a.a.z)-Math.hypot(PL.x-b.a.x,PL.z-b.a.z));
+ const n=near[0];const msg=pick[Math.floor(Math.random()*pick.length)].replace('{n}',nm);
+ setTimeout(()=>{if(MODE!=='lobby')return;n.bub=msg;n.bubT=6;n.say=14;n.wait=Math.max(n.wait,3);n.tx=n.a.x;n.tz=n.a.z;try{addChatLog(n.nm,msg,false)}catch(e){}},900+Math.random()*900);
+ if(/\b(hi|hello|hey|hola)\b/i.test(t)&&near[1]&&Math.random()<.6)setTimeout(()=>{if(MODE!=='lobby')return;const m2=es?'¡Hola '+nm+'! 👋':'Hi '+nm+'! 👋';near[1].bub=m2;near[1].bubT=5;try{addChatLog(near[1].nm,m2,false)}catch(e){}},2200+Math.random()*900)}
+{const _sc=sendChat;sendChat=function(t){_sc(t);try{botReply(cleanMsg(t)||'')}catch(e){}}}
 {const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{funTick(dt,rt)}catch(e){if(!FUN.err){FUN.err=1;console.error(e)}}}}
 window.__fun=FUN;
 
