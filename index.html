@@ -2683,27 +2683,49 @@ function botReply(t){if(typeof MODE==='undefined'||MODE!=='lobby'||!FUN.npcs||!F
 {const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{funTick(dt,rt)}catch(e){if(!FUN.err){FUN.err=1;console.error(e)}}}}
 window.__fun=FUN;
 
-/* ---------- Hidden "?" pad behind the museum -> anonymous place (Venus Dash) ---------- */
-const ANON={x:33.45,z:6.2,g:null,q:null,open:false,near:false};
+/* ---------- Secret "anonymous places": hidden mini-games ----------
+   venus  -> ? pad behind the museum (lobby)
+   island -> ? pad behind the trading booth (lobby)
+   pet    -> ? button in the corner during any match
+   island/pet progress is copied to/from the Blueush account (Supabase) when logged in (GitHub version). */
+const ANON={open:null,near:null,pads:[{k:'venus',x:33.45,z:6.2},{k:'island',x:0,z:14.4}]};
+const ANON_G={venus:{file:'venus.html'},island:{file:'island.html',col:'island',keys:k=>k.startsWith('bsi_')},pet:{file:'pet.html',col:'pet',keys:k=>k==='blueushPet1'}};
 (function(){const st=document.createElement('style');st.textContent=`
 #anonBtn{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:40;display:none;padding:12px 22px;border:0;border-radius:16px;background:#1b1b24;color:#fff;font:800 17px system-ui,sans-serif;box-shadow:0 6px 0 #000a,0 0 22px #9b6bff88;cursor:pointer}
+#anonM{position:fixed;left:10px;top:212px;z-index:40;display:none;padding:7px 11px;border:0;border-radius:14px;background:#1b1b24d0;color:#fff;font:800 13px system-ui,sans-serif;box-shadow:0 3px 0 #000a,0 0 14px #9b6bff77;cursor:pointer}
 #anonOv{position:fixed;inset:0;z-index:200;display:none;background:#000}
 #anonOv iframe{width:100%;height:100%;border:0;display:block}
 #anonX{position:fixed;left:10px;bottom:10px;z-index:201;padding:7px 13px;border:0;border-radius:12px;background:#000b;color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer}`;document.head.appendChild(st);
 const b=document.createElement('button');b.id='anonBtn';b.textContent='❓ Enter anonymous place';document.body.appendChild(b);
-const ov=document.createElement('div');ov.id='anonOv';ov.innerHTML='<button id="anonX">✕ Back to lobby</button>';document.body.appendChild(ov);
-b.onclick=anonEnter;document.getElementById('anonX').onclick=anonExit})();
-function anonBuild(){const S=LOBBY.scene;if(!S||ANON.g)return;const g=new TH.Group();g.position.set(ANON.x,0,ANON.z);S.add(g);ANON.g=g;
- const pad=new TH.Mesh(new TH.CylinderGeometry(.55,.55,.05,24),new TH.MeshStandardMaterial({color:0x4f9a3c,roughness:1}));pad.position.y=.03;g.add(pad);
- const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='900 104px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle='#1d3a14';x.strokeText('?',64,70);x.fillStyle='#e9ffe0';x.fillText('?',64,70);
- const q=new TH.Sprite(new TH.SpriteMaterial({map:new TH.CanvasTexture(c),transparent:true,depthWrite:false}));q.scale.set(.6,.6,1);q.position.y=.55;g.add(q);ANON.q=q}
-function anonTick(dt,rt){if(!ANON.g)anonBuild();if(!ANON.g)return;ANON.q.position.y=.5+Math.sin(rt*2)*.08;
- const near=!ANON.open&&Math.hypot(PL.x-ANON.x,PL.z-ANON.z)<1.0;if(near!==ANON.near){ANON.near=near;document.getElementById('anonBtn').style.display=near?'block':'none'}}
-function anonEnter(){if(ANON.open)return;ANON.open=true;document.getElementById('anonBtn').style.display='none';ANON.near=false;
- const ov=document.getElementById('anonOv');let f=ov.querySelector('iframe');if(!f){f=document.createElement('iframe');f.allow='autoplay; fullscreen';f.src='venus.html';ov.appendChild(f)}
- ov.style.display='block';try{if(MUS.master)MUS.master.gain.value=0}catch(e){}try{for(const k in INP)if(typeof INP[k]==='boolean')INP[k]=false}catch(e){}setTimeout(()=>{try{f.focus()}catch(e){}},300)}
-function anonExit(){const ov=document.getElementById('anonOv');const f=ov.querySelector('iframe');try{f&&f.contentWindow.__venusFlush&&f.contentWindow.__venusFlush()}catch(e){}if(f)setTimeout(()=>f.remove(),50);ov.style.display='none';ANON.open=false;
- PL.x=ANON.x;PL.z=ANON.z+2.2;try{if(MUS.master)MUS.master.gain.value=(typeof muted!=='undefined'&&muted)?0:.55}catch(e){}}
+const bm=document.createElement('button');bm.id='anonM';bm.textContent='❓ Enter anonymous place';document.body.appendChild(bm);
+const ov=document.createElement('div');ov.id='anonOv';ov.innerHTML='<button id="anonX">✕ Back</button>';document.body.appendChild(ov);
+b.onclick=()=>{if(ANON.near)anonEnter(ANON.near)};bm.onclick=()=>anonEnter('pet');document.getElementById('anonX').onclick=anonExit;
+setInterval(()=>{const show=typeof MODE!=='undefined'&&MODE==='match'&&!ANON.open;bm.style.display=show?'block':'none'},400)})();
+function anonBuild(){const S=LOBBY.scene;if(!S||ANON.built)return;ANON.built=1;
+ const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='900 104px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle='#1d3a14';x.strokeText('?',64,70);x.fillStyle='#e9ffe0';x.fillText('?',64,70);const tex=new TH.CanvasTexture(c);
+ for(const p of ANON.pads){const g=new TH.Group();g.position.set(p.x,0,p.z);S.add(g);
+  const pad=new TH.Mesh(new TH.CylinderGeometry(.55,.55,.05,24),new TH.MeshStandardMaterial({color:0x4f9a3c,roughness:1}));pad.position.y=.03;g.add(pad);
+  const q=new TH.Sprite(new TH.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));q.scale.set(.6,.6,1);q.position.y=.55;g.add(q);p.q=q}}
+function anonTick(dt,rt){anonBuild();let near=null;for(const p of ANON.pads){if(p.q)p.q.position.y=.5+Math.sin(rt*2+p.x)*.08;if(!ANON.open&&Math.hypot(PL.x-p.x,PL.z-p.z)<1.0)near=p.k}
+ if(near!==ANON.near){ANON.near=near;document.getElementById('anonBtn').style.display=near?'block':'none'}}
+function anonAuth(){try{const A=window.__AUTH;return A&&A.s&&A.s.user&&A.s.username?A:null}catch(e){return null}}
+async function anonLoad(k){const G=ANON_G[k],A=anonAuth();if(!G.col||!A)return;try{await A.ensure();const r=await A.api('/rest/v1/profiles?select='+G.col+'&id=eq.'+A.s.user.id,{method:'GET'});const d=r&&r[0]&&r[0][G.col];
+ if(d&&d.ls&&Object.keys(d.ls).length){for(const key of Object.keys(localStorage))if(G.keys(key))localStorage.removeItem(key);for(const key in d.ls)if(G.keys(key))localStorage.setItem(key,d.ls[key])}}catch(e){}}
+function anonSnap(k){const G=ANON_G[k],o={};try{for(const key of Object.keys(localStorage))if(G.keys(key))o[key]=localStorage.getItem(key)}catch(e){}return o}
+function anonPush(k,keep){const G=ANON_G[k],A=anonAuth();if(!G||!G.col||!A)return;const ls=anonSnap(k),js=JSON.stringify(ls);if(js===ANON.sent||js==='{}')return;ANON.sent=js;
+ const body=JSON.stringify({[G.col]:{ls,t:Date.now()}});const go=()=>A.api('/rest/v1/profiles?id=eq.'+A.s.user.id,{method:'PATCH',keepalive:!!keep&&body.length<60000,headers:{Prefer:'return=minimal'},body}).catch(()=>{ANON.sent=''});
+ if(keep)go();else A.ensure().then(go,go)}
+async function anonEnter(k){if(ANON.open)return;ANON.open=k;document.getElementById('anonBtn').style.display='none';document.getElementById('anonM').style.display='none';ANON.near=null;
+ const ov=document.getElementById('anonOv');ov.style.display='block';try{if(MUS.master)MUS.master.gain.value=0}catch(e){}try{INP.mx=0;INP.mz=0;INP.jump=false}catch(e){}
+ await anonLoad(k);ANON.sent=JSON.stringify(anonSnap(k));if(ANON.open!==k)return;
+ const f=document.createElement('iframe');f.allow='autoplay; fullscreen';f.src=ANON_G[k].file;ov.appendChild(f);
+ clearInterval(ANON.tm);ANON.tm=setInterval(()=>anonPush(k,false),5000);setTimeout(()=>{try{f.focus()}catch(e){}},300)}
+function anonExit(){const k=ANON.open;const ov=document.getElementById('anonOv');const f=ov.querySelector('iframe');try{f&&f.contentWindow.__venusFlush&&f.contentWindow.__venusFlush()}catch(e){}
+ if(f){try{f.contentWindow.dispatchEvent(new Event('pagehide'))}catch(e){}setTimeout(()=>{f.remove();if(k)anonPush(k,true)},80)}
+ clearInterval(ANON.tm);ov.style.display='none';ANON.open=null;
+ if(MODE==='lobby'){const p=ANON.pads.find(p=>p.k===k);if(p){PL.x=p.x;PL.z=p.z+(p.k==='island'?2.2:2.2)}}
+ try{if(MUS.master)MUS.master.gain.value=(typeof muted!=='undefined'&&muted)?0:.55}catch(e){}}
+addEventListener('pagehide',()=>{if(ANON.open)anonPush(ANON.open,true)});
 {const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{anonTick(dt,rt)}catch(e){}}}
 
 /* ---------- left side round buttons (Units / Shop / Trading) + hide toggle ---------- */
