@@ -1538,8 +1538,27 @@ $('acctForm').addEventListener('submit', e => {
     players[name] = { pw: hash(name + ':' + pw), save: first }; login(name); toast('Welcome, ' + name + '!');
   }
 });
+/* ---------- Blueush account: when opened inside Blueush Tower Defense, use that account and save to the cloud ---------- */
+const BA = (() => { try { const A = window.parent && window.parent !== window && window.parent.__AUTH; return A && A.s && A.s.user && A.s.username ? A : null; } catch (e) { return null; } })();
+async function baStart() {
+  const name = BA.s.username.replace(/[&<>"]/g, '').slice(0, 20), id = BA.s.user.id;
+  $('switchAcct').hidden = true;
+  let cloud = null; try { await BA.ensure(); const r = await BA.api('/rest/v1/profiles?select=venus&id=eq.' + id, { method: 'GET' }); cloud = r && r[0] && r[0].venus && r[0].venus.save || null; } catch (e) {}
+  if (cloud) players[name] = { pw: 'blueush', save: cloud };
+  else if (!players[name]) { let old = null; try { const l = localStorage.getItem('venusDashCurrent'); if (l && players[l]) old = players[l].save; } catch (e) {} players[name] = { pw: 'blueush', save: old ? JSON.parse(JSON.stringify(old)) : FRESH() }; }
+  login(name); toast('👤 Playing as ' + name + ' · progress saves to your Blueush account ☁️');
+  let sent = JSON.stringify(players[name].save);
+  const push = (keep) => { try { save(); const sv = players[name] && players[name].save; if (!sv) return; const js = JSON.stringify(sv); if (js === sent) return; sent = js;
+    const go = () => BA.api('/rest/v1/profiles?id=eq.' + id, { method: 'PATCH', keepalive: !!keep && js.length < 60000, headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ venus: { save: sv, t: Date.now() } }) }).catch(() => { sent = ''; });
+    if (keep) go(); else BA.ensure().then(go, go); } catch (e) {} };
+  setInterval(() => { if (state !== 'run') push(false); }, 4000);
+  window.__venusFlush = () => push(true); window.__venusP = P;
+  addEventListener('pagehide', () => push(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) push(true); });
+}
+if (BA) baStart(); else {
 let last0 = null; try { last0 = localStorage.getItem('venusDashCurrent'); } catch (e) {}
 if (last0 && players[last0]) login(last0); else openAccounts();
+}
 
 
 /* ================= CONTROLS ================= */

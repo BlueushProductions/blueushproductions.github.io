@@ -2702,7 +2702,7 @@ function anonTick(dt,rt){if(!ANON.g)anonBuild();if(!ANON.g)return;ANON.q.positio
 function anonEnter(){if(ANON.open)return;ANON.open=true;document.getElementById('anonBtn').style.display='none';ANON.near=false;
  const ov=document.getElementById('anonOv');let f=ov.querySelector('iframe');if(!f){f=document.createElement('iframe');f.allow='autoplay; fullscreen';f.src='venus.html';ov.appendChild(f)}
  ov.style.display='block';try{if(MUS.master)MUS.master.gain.value=0}catch(e){}try{for(const k in INP)if(typeof INP[k]==='boolean')INP[k]=false}catch(e){}setTimeout(()=>{try{f.focus()}catch(e){}},300)}
-function anonExit(){const ov=document.getElementById('anonOv');const f=ov.querySelector('iframe');if(f)f.remove();ov.style.display='none';ANON.open=false;
+function anonExit(){const ov=document.getElementById('anonOv');const f=ov.querySelector('iframe');try{f&&f.contentWindow.__venusFlush&&f.contentWindow.__venusFlush()}catch(e){}if(f)setTimeout(()=>f.remove(),50);ov.style.display='none';ANON.open=false;
  PL.x=ANON.x;PL.z=ANON.z+2.2;try{if(MUS.master)MUS.master.gain.value=(typeof muted!=='undefined'&&muted)?0:.55}catch(e){}}
 {const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{anonTick(dt,rt)}catch(e){}}}
 
