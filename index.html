@@ -2683,6 +2683,29 @@ function botReply(t){if(typeof MODE==='undefined'||MODE!=='lobby'||!FUN.npcs||!F
 {const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{funTick(dt,rt)}catch(e){if(!FUN.err){FUN.err=1;console.error(e)}}}}
 window.__fun=FUN;
 
+/* ---------- Hidden "?" pad behind the museum -> anonymous place (Venus Dash) ---------- */
+const ANON={x:33.45,z:6.2,g:null,q:null,open:false,near:false};
+(function(){const st=document.createElement('style');st.textContent=`
+#anonBtn{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:40;display:none;padding:12px 22px;border:0;border-radius:16px;background:#1b1b24;color:#fff;font:800 17px system-ui,sans-serif;box-shadow:0 6px 0 #000a,0 0 22px #9b6bff88;cursor:pointer}
+#anonOv{position:fixed;inset:0;z-index:200;display:none;background:#000}
+#anonOv iframe{width:100%;height:100%;border:0;display:block}
+#anonX{position:fixed;left:10px;bottom:10px;z-index:201;padding:7px 13px;border:0;border-radius:12px;background:#000b;color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer}`;document.head.appendChild(st);
+const b=document.createElement('button');b.id='anonBtn';b.textContent='❓ Enter anonymous place';document.body.appendChild(b);
+const ov=document.createElement('div');ov.id='anonOv';ov.innerHTML='<button id="anonX">✕ Back to lobby</button>';document.body.appendChild(ov);
+b.onclick=anonEnter;document.getElementById('anonX').onclick=anonExit})();
+function anonBuild(){const S=LOBBY.scene;if(!S||ANON.g)return;const g=new TH.Group();g.position.set(ANON.x,0,ANON.z);S.add(g);ANON.g=g;
+ const pad=new TH.Mesh(new TH.CylinderGeometry(.55,.55,.05,24),new TH.MeshStandardMaterial({color:0x4f9a3c,roughness:1}));pad.position.y=.03;g.add(pad);
+ const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.font='900 104px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle='#1d3a14';x.strokeText('?',64,70);x.fillStyle='#e9ffe0';x.fillText('?',64,70);
+ const q=new TH.Sprite(new TH.SpriteMaterial({map:new TH.CanvasTexture(c),transparent:true,depthWrite:false}));q.scale.set(.6,.6,1);q.position.y=.55;g.add(q);ANON.q=q}
+function anonTick(dt,rt){if(!ANON.g)anonBuild();if(!ANON.g)return;ANON.q.position.y=.5+Math.sin(rt*2)*.08;
+ const near=!ANON.open&&Math.hypot(PL.x-ANON.x,PL.z-ANON.z)<1.0;if(near!==ANON.near){ANON.near=near;document.getElementById('anonBtn').style.display=near?'block':'none'}}
+function anonEnter(){if(ANON.open)return;ANON.open=true;document.getElementById('anonBtn').style.display='none';ANON.near=false;
+ const ov=document.getElementById('anonOv');let f=ov.querySelector('iframe');if(!f){f=document.createElement('iframe');f.allow='autoplay; fullscreen';f.src='venus.html';ov.appendChild(f)}
+ ov.style.display='block';try{if(MUS.master)MUS.master.gain.value=0}catch(e){}try{for(const k in INP)if(typeof INP[k]==='boolean')INP[k]=false}catch(e){}setTimeout(()=>{try{f.focus()}catch(e){}},300)}
+function anonExit(){const ov=document.getElementById('anonOv');const f=ov.querySelector('iframe');if(f)f.remove();ov.style.display='none';ANON.open=false;
+ PL.x=ANON.x;PL.z=ANON.z+2.2;try{if(MUS.master)MUS.master.gain.value=(typeof muted!=='undefined'&&muted)?0:.55}catch(e){}}
+{const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{anonTick(dt,rt)}catch(e){}}}
+
 /* ---------- left side round buttons (Units / Shop / Trading) + hide toggle ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
 #tr #bUnits,#tr #bTrade,#codeBtn #bCodes,#codeBtn #bQuests,#codeBtn #bAvatar,#codeBtn #bPets{display:none!important}
