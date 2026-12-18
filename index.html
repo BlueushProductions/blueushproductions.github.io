@@ -1442,7 +1442,7 @@ $('bCodes').onclick=()=>{$('codeIn').value='';$('codeMsg').textContent='';openPa
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('codeOk').click()});
 $('codeOk').onclick=()=>{const v=$('codeIn').value.trim().toUpperCase();const msg=$('codeMsg');$('codeIn').value='';
  const hh=codeHash(v);if(hh!==2969536775){const r=redeemOther(hh);if(r===null){msg.style.color='#ff6b6b';msg.textContent='❌ Wrong code';sfx('sell');return}if(r==='used'){msg.style.color='#ffd23f';msg.textContent='✅ You already used this code!';return}msg.style.color='#4cd964';msg.textContent='🎁 CODE REDEEMED! You got '+r;flash('#4cd964');[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.07),i*110));hudLobby();return}
- PROF.codes=PROF.codes||{};PROF.codes.a1=(PROF.codes.a1|0)+1;PROF.admin=1;PROF.adm=Object.assign({fly:0,coins:1,cash:1},PROF.adm||{});for(const k of UK)if(owned(k)===0)PROF.units.push({id:newId(),k});PROF.equip=['secret','banana','mega','ninja','laser'];saveProfile();
+ PROF.codes=PROF.codes||{};PROF.codes.a1=(PROF.codes.a1|0)+1;PROF.admin=1;try{localStorage.setItem('btd_admk',v)}catch(e){}PROF.adm=Object.assign({fly:0,coins:1,cash:1},PROF.adm||{});for(const k of UK)if(owned(k)===0)PROF.units.push({id:newId(),k});PROF.equip=['secret','banana','mega','ninja','laser'];saveProfile();
  msg.style.color='#4cd964';msg.textContent='👑 CODE REDEEMED! Every unit + GOLDEN LUCAS + ADMIN POWERS (tap 👑 Admin at the top)!';adminUI();flash('#ffe14a');setTimeout(()=>flash('#ff3b6b'),250);[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.07),i*110))};
 function openAcct(){setTimeout(renderBadges,0);$('acctName').value=PROF.name||'';const w=PROF.wins||{};$('acctStats').innerHTML=`<b>🪙 Coins:</b> ${PROF.coins}<br><b>🎒 Units:</b> ${PROF.units.length} (${new Set(PROF.units.map(u=>u.k)).size} different)<br><b>🎲 Rolls:</b> ${PROF.rolls|0}<br><b>🏆 Wins:</b> 🟢 Easy ${w.easy|0} · 🟡 Normal ${w.normal|0} · 🔴 Hard ${w.hard|0}<br><b>⭐ Score:</b> ${lbScore(PROF)}`;openPanel('pnAcct')}
 $('pName').onclick=()=>{if(MODE==='lobby')openAcct()};
@@ -3080,6 +3080,60 @@ buildMuseum=function(S){
  // keep match HUD / Thunder button from covering the top-right buttons
  setInterval(()=>{try{const tr=$('tr').getBoundingClientRect(),mt=$('mtop');if(mt&&mt.style.display!=='none'){mt.style.top='10px';const r=mt.getBoundingClientRect();if(r.right>tr.left-6&&r.left<tr.right&&r.top<tr.bottom)mt.style.top=(tr.bottom+6)+'px'}
   const th=$('thBtn');if(th){let top=Math.max(62,tr.bottom+8);if(mt&&mt.style.display!=='none'){const r=mt.getBoundingClientRect();if(r.right>innerWidth-96)top=Math.max(top,r.bottom+8)}th.style.top=top+'px'}}catch(e){}},300)})();
+
+/* ===== ADMIN ABUSE: admin starts it, EVERY player everywhere gets the siren + message + Admin Abuse song, 2x coins =====
+   GitHub version: shared through Supabase (admin_events table, started by a secure server function that checks the admin code).
+   Claude version: only on this device. */
+TRACKS.abuse={name:'Admin Abuse',short:'Admin Abuse',icon:'🚨',url:'admin_abuse.mp3',gain:1};
+const ABU={ev:null,songSet:false,prevSong:null};
+(function(){const st=document.createElement('style');st.textContent=`
+#abBar{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:31;display:none;padding:7px 18px;border-radius:16px;border:3px solid #ff2d55;background:linear-gradient(90deg,#3a0010,#0a1a5a);color:#fff;font:900 15px system-ui,Arial;text-align:center;pointer-events:none;animation:abb 1s steps(2) infinite}
+@keyframes abb{50%{border-color:#2d7dff;box-shadow:0 0 22px #2d7dff}0%{box-shadow:0 0 22px #ff2d55}}
+#abGlow{position:fixed;inset:0;z-index:29;pointer-events:none;display:none;animation:abg 1s steps(2) infinite}
+@keyframes abg{0%{box-shadow:inset 0 0 90px 10px #ff2d5599}50%{box-shadow:inset 0 0 90px 10px #2d7dff99}}
+#abWin{position:fixed;inset:0;z-index:270;display:none;align-items:center;justify-content:center;background:#000a;font-family:system-ui,Arial;color:#fff;text-align:center}
+#abWin .bx{padding:22px 30px;border-radius:26px;border:5px solid #ff2d55;background:#14051a;box-shadow:0 0 60px #ff2d55;animation:abpop .55s cubic-bezier(.2,1.7,.4,1),abb 1s steps(2) infinite;max-width:88vw}
+#abWin h1{margin:0;font-size:46px;letter-spacing:1px;color:#ff2d55;text-shadow:0 0 18px #ff2d55,0 4px 0 #000}#abWin .s{font-size:72px;line-height:1}#abWin p{font-size:18px;font-weight:800;margin:8px 0 14px}
+#abWin button{padding:12px 30px;border:0;border-radius:16px;background:#ff2d55;color:#fff;font:900 19px system-ui;box-shadow:0 5px 0 #8a0020;cursor:pointer}
+@keyframes abpop{from{transform:scale(.2) rotate(-8deg)}to{transform:scale(1)}}`;document.head.appendChild(st);
+ for(const [id,tag] of [['abBar','div'],['abGlow','div'],['abWin','div']]){const e=document.createElement(tag);e.id=id;document.body.appendChild(e)}})();
+const ABES=()=>window.__LANG==='es';
+function abLeft(){return ABU.ev?Math.max(0,ABU.ev.end-Date.now()):0}
+function abActive(){return abLeft()>0}
+{const _cm=coinMul;coinMul=function(){return _cm()*(abActive()?2:1)}}
+function abShow(){const e=ABU.ev;const w=$('abWin');const nm=(e.by||'Admin').replace(/[<>&"]/g,'');
+ w.innerHTML=`<div class="bx"><div class="s">🚨</div><h1>ADMIN ABUSE!</h1><p>👑 ${nm} ${ABES()?'ha empezado el ADMIN ABUSE':'started ADMIN ABUSE'}!<br>💰 ${ABES()?'¡2x MONEDAS para todos!':'2x COINS for everyone!'} · ⏱ ${fmtMS(abLeft()/1000)}</p><button>${ABES()?'¡VAMOS!':"LET'S GO!"}</button></div>`;
+ w.style.display='flex';w.querySelector('button').onclick=()=>{w.style.display='none'};try{shakeUI()}catch(x){}
+ try{localStorage.setItem('btd_abuse_seen',String(e.id))}catch(x){}}
+function abCanShow(){try{const ao=document.getElementById('authOv');if(ao&&getComputedStyle(ao).display!=='none')return false;const pn=document.getElementById('pnName');if(pn&&getComputedStyle(pn).display!=='none')return false}catch(x){}return !!PROF}
+function abMaybeShow(){if(!abActive()||$('abWin').style.display==='flex'||!abCanShow())return;let seen='';try{seen=localStorage.getItem('btd_abuse_seen')||''}catch(x){}if(seen!==String(ABU.ev.id))abShow()}
+function shakeUI(){document.body.animate([{transform:'translate(0,0)'},{transform:'translate(-8px,4px)'},{transform:'translate(8px,-4px)'},{transform:'translate(0,0)'}],{duration:260,iterations:3})}
+function abSet(ev){const was=abActive();ABU.ev=ev;const now=abActive();
+ if(now){abMaybeShow();
+  if(!ABU.songSet){ABU.songSet=true;ABU.prevSong=SONG;SONG='abuse';try{MUS.ensure();if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}}
+ else if(was||ABU.songSet){if(ABU.songSet){ABU.songSet=false;if(SONG==='abuse')SONG=ABU.prevSong&&ABU.prevSong!=='abuse'?ABU.prevSong:'rush';try{if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}$('abWin').style.display='none'}}
+setInterval(()=>{const on=abActive();$('abGlow').style.display=on?'block':'none';const b=$('abBar');
+ if(on){abMaybeShow();b.style.display='block';b.textContent=`🚨 ADMIN ABUSE 🚨 · 💰 2x ${ABES()?'MONEDAS':'COINS'} · ⏱ ${fmtMS(abLeft()/1000)}`;try{$('thorBar').style.top='100px'}catch(x){}}
+ else{b.style.display='none';try{$('thorBar').style.top='60px'}catch(x){}if(ABU.songSet)abSet(ABU.ev)}},500);
+/* shared state (GitHub/Supabase) */
+const ABSB='https://nqiprqibjsdtjqlzplma.supabase.co',ABKEY='sb_publishable_kmHO88hoVf5hw7tFi6kUEQ_RQfeq091';
+const abOnline=()=>!!window.__AUTH;
+async function abPoll(){if(!abOnline())return;try{const r=await fetch(ABSB+'/rest/v1/admin_events?select=id,by_name,ends_at&ends_at=gt.'+encodeURIComponent(new Date().toISOString())+'&order=id.desc&limit=1',{headers:{apikey:ABKEY}});
+ if(!r.ok)return;const a=await r.json();if(a&&a[0])abSet({id:a[0].id,by:a[0].by_name,end:Date.parse(a[0].ends_at)});else if(ABU.ev&&ABU.ev.id!=='local')abSet(null)}catch(e){}}
+setTimeout(abPoll,1500);setInterval(abPoll,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)abPoll()});
+async function abRpc(fn,body){const r=await fetch(ABSB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:ABKEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('no');return r.json().catch(()=>null)}
+function abKey(){let k='';try{k=localStorage.getItem('btd_admk')||''}catch(e){}if(!k){k=(prompt(ABES()?'Escribe tu código de admin una vez para confirmar:':'Type your admin code once to confirm:')||'').trim().toUpperCase();if(k&&codeHash(k)===2969536775){try{localStorage.setItem('btd_admk',k)}catch(e){}}else k=''}return k}
+async function abStart(min){if(!PROF||!PROF.admin)return;const nm=(PROF.name||'Admin').slice(0,20);
+ if(!abOnline()){abSet({id:'local',by:nm,end:Date.now()+min*60000});return}
+ const k=abKey();if(!k){toast('❌ Admin code needed',2);return}
+ try{const id=await abRpc('admin_abuse',{code:k,minutes:min,who:nm});abSet({id,by:nm,end:Date.now()+min*60000});toast('🚨 Admin Abuse sent to EVERYONE!',2.2)}catch(e){toast('❌ Could not start Admin Abuse',2)}}
+async function abStop(){if(!PROF||!PROF.admin)return;if(!abOnline()||(ABU.ev&&ABU.ev.id==='local')){abSet(null);return}
+ const k=abKey();if(!k)return;try{await abRpc('admin_abuse_stop',{code:k});abSet(null);toast('⏹ Admin Abuse stopped',1.6)}catch(e){toast('❌ Could not stop',2)}}
+/* admin panel controls */
+(function(){const host=$('adKill');if(!host)return;const box=document.createElement('div');box.style.cssText='background:#1a0610;border-radius:14px;padding:10px;border:2px solid #ff2d55';
+ box.innerHTML=`<b>🚨 ADMIN ABUSE (everyone playing gets it)</b><div class="muted" style="font-size:13px;margin:3px 0 8px">Siren + big message + Admin Abuse song + 2x coins for everyone. People who join later also get the message.</div><div class="row"><button class="r" data-m="5">🚨 5 min</button><button class="r" data-m="10">🚨 10 min</button><button class="r" data-m="20">🚨 20 min</button><button class="k" data-stop>⏹ Stop</button></div>`;
+ host.parentNode.insertBefore(box,host);box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>abStart(+b.dataset.m));box.querySelector('[data-stop]').onclick=abStop})();
+window.__ab={set:abSet,poll:abPoll,state:()=>ABU.ev};
 
 /* ---------- left side round buttons (Units / Shop / Trading) + hide toggle ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
