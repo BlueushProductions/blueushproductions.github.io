@@ -3108,12 +3108,14 @@ function abShow(){const e=ABU.ev;const w=$('abWin');const nm=(e.by||'Admin').rep
 function abCanShow(){try{const ao=document.getElementById('authOv');if(ao&&getComputedStyle(ao).display!=='none')return false;const pn=document.getElementById('pnName');if(pn&&getComputedStyle(pn).display!=='none')return false}catch(x){}return !!PROF}
 function abMaybeShow(){if(!abActive()||$('abWin').style.display==='flex'||!abCanShow())return;let seen='';try{seen=localStorage.getItem('btd_abuse_seen')||''}catch(x){}if(seen!==String(ABU.ev.id))abShow()}
 function shakeUI(){document.body.animate([{transform:'translate(0,0)'},{transform:'translate(-8px,4px)'},{transform:'translate(8px,-4px)'},{transform:'translate(0,0)'}],{duration:260,iterations:3})}
+function abWant(){return evNow()==='thor'?'thunder':'abuse'} // Thor Day uses Thunder Party, every other Admin Abuse uses Admin Abuse
+function abSong(){const w=abWant();if(ABU.songSet&&SONG===w)return;if(!ABU.songSet){ABU.prevSong=SONG}ABU.songSet=true;SONG=w;try{MUS.ensure();if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}
 function abSet(ev){const was=abActive();ABU.ev=ev;const now=abActive();
  if(now){abMaybeShow();
-  if(!ABU.songSet){ABU.songSet=true;ABU.prevSong=SONG;SONG='abuse';try{MUS.ensure();if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}}
- else if(was||ABU.songSet){if(ABU.songSet){ABU.songSet=false;if(SONG==='abuse')SONG=ABU.prevSong&&ABU.prevSong!=='abuse'?ABU.prevSong:'rush';try{if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}$('abWin').style.display='none'}}
-setInterval(()=>{const on=abActive();$('abGlow').style.display=on?'block':'none';const b=$('abBar');
- if(on){abMaybeShow();b.style.display='block';b.textContent=`🚨 ADMIN ABUSE 🚨 · 💰 2x ${ABES()?'MONEDAS':'COINS'} · ⏱ ${fmtMS(abLeft()/1000)}`;try{$('thorBar').style.top='100px'}catch(x){}}
+  abSong()}
+ else if(was||ABU.songSet){if(ABU.songSet){ABU.songSet=false;if(SONG==='abuse'||SONG==='thunder')SONG=evNow()==='thor'?'thunder':(ABU.prevSong&&ABU.prevSong!=='abuse'&&ABU.prevSong!=='thunder'?ABU.prevSong:'rush');try{if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}$('abWin').style.display='none'}}
+setInterval(()=>{try{const sb=$('bSong'),T=TRACKS[SONG];if(sb&&T&&sb.textContent!=='🎵 '+T.short)sb.textContent='🎵 '+T.short}catch(x){}const on=abActive();$('abGlow').style.display=on?'block':'none';const b=$('abBar');
+ if(on){abMaybeShow();abSong();b.style.display='block';b.textContent=`🚨 ADMIN ABUSE 🚨 · 💰 2x ${ABES()?'MONEDAS':'COINS'} · ⏱ ${fmtMS(abLeft()/1000)}`;try{$('thorBar').style.top='100px'}catch(x){}}
  else{b.style.display='none';try{$('thorBar').style.top='60px'}catch(x){}if(ABU.songSet)abSet(ABU.ev)}},500);
 /* shared state (GitHub/Supabase) */
 const ABSB='https://nqiprqibjsdtjqlzplma.supabase.co',ABKEY='sb_publishable_kmHO88hoVf5hw7tFi6kUEQ_RQfeq091';
