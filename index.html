@@ -1325,7 +1325,7 @@ touchEl.addEventListener('pointermove',e=>{
 function endPtr(e){if(e.pointerId===joyId){joyId=null;INP.mx=INP.mz=0;joy.style.display='none';return}
  const p=tp.get(e.pointerId);if(p){if(!p.moved&&performance.now()-p.t<450&&onTap)onTap(e.clientX,e.clientY);tp.delete(e.pointerId)}}
 touchEl.addEventListener('pointerup',endPtr);touchEl.addEventListener('pointercancel',endPtr);
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;INP.keys[e.code]=true;if(e.code==='Space')e.preventDefault()});
+addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||e.target.isContentEditable)return;INP.keys[e.code]=true;if(e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{INP.keys[e.code]=false});
 addEventListener('blur',()=>{INP.keys={}});
 $('jump').addEventListener('pointerdown',e=>{e.preventDefault();INP.jump=true});
@@ -1571,7 +1571,7 @@ function buildLobby(){
 }
 const lobbyColl=()=>{const c=[];return c};
 function enterLobby(){
- MODE='lobby';COLL=LOBBY.coll;BOUNDS=[-34,34,-34,34];FLOORS=null;
+ MODE='lobby';COLL=LOBBY.coll;BOUNDS=[-34,60,-34,34];FLOORS=null;
  PL.x=0;PL.z=6;PL.y=0;PL.yaw=0;PL.pitch=-.08;
  ['tr','acts','joyHint','codeBtn'].forEach(id=>$(id).style.display='');$('tl').style.display='flex';
  ['mtop','mbtns','hot','uinfo'].forEach(id=>$(id).style.display='none');$('bTrade').style.display='';$('bUnits').style.display='';
@@ -2688,7 +2688,7 @@ window.__fun=FUN;
    island -> ? pad behind the trading booth (lobby)
    pet    -> ? button in the corner during any match
    island/pet progress is copied to/from the Blueush account (Supabase) when logged in (GitHub version). */
-const ANON={open:null,near:null,pads:[{k:'venus',x:33.45,z:6.2},{k:'island',x:0,z:14.4}]};
+const ANON={open:null,near:null,pads:[{k:'venus',x:59.2,z:6},{k:'island',x:0,z:14.4}]};
 const ANON_G={venus:{file:'venus.html'},island:{file:'island.html',col:'island',keys:k=>k.startsWith('bsi_')},pet:{file:'pet.html',col:'pet',keys:k=>k==='blueushPet1'}};
 (function(){const st=document.createElement('style');st.textContent=`
 #anonBtn{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:40;display:none;padding:12px 22px;border:0;border-radius:16px;background:#1b1b24;color:#fff;font:800 17px system-ui,sans-serif;box-shadow:0 6px 0 #000a,0 0 22px #9b6bff88;cursor:pointer}
@@ -2896,7 +2896,7 @@ function thorPower(peer){const s=M.s;if(!s||s.st==='win'||s.st==='lose')return;s
 
 /* ===================== THOR DAY event (Sat 19 Dec 2026, 07:00–24:00 Madrid) ===================== */
 TRACKS.thunder={name:'Thunder Party (Thor Day)',short:'Thunder Party',icon:'⚡',url:'thunder_party.mp3',gain:1};
-const EVS={last:undefined,saveT:0,party:null,songSet:false};
+const EVS={last:undefined,saveT:0,party:null,songSet:false,prev:false};
 (function(){const st=document.createElement('style');st.textContent=`
 #thorBar{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:30;display:none;padding:7px 16px;border-radius:16px;border:3px solid #8fd8ff;background:linear-gradient(90deg,#16203f,#2a3f7a,#16203f);color:#fff;font:900 14px system-ui,Arial,sans-serif;text-align:center;box-shadow:0 0 18px #8fd8ff88;pointer-events:none;max-width:86vw}
 #thorBar .pb{height:7px;border-radius:5px;background:#0006;margin-top:5px;overflow:hidden}#thorBar .pb i{display:block;height:100%;background:linear-gradient(90deg,#8fd8ff,#ffd23f)}
@@ -2917,6 +2917,8 @@ function thorCelebrate(title,emoji,text){const w=document.getElementById('thorWi
 function thorTickSec(){const e=evNow(),bar=document.getElementById('thorBar');
  if(e!==EVS.last){const first=EVS.last===undefined;EVS.last=e;if(!first)evFlip()}
  if(!PROF){bar.style.display='none';return}
+ if(e==='thor'&&EVS.prev){bar.innerHTML=`👁️ ${ES2()?'VISTA PREVIA ADMIN':'ADMIN PREVIEW'}: ⚡ THOR DAY ⚡<br><span style="opacity:.85;font-size:12px">${ES2()?'Solo tú lo ves · sin recompensas · apágalo en Admin':'Only you see this · no rewards · turn it off in Admin'}</span>`;bar.style.display='block';try{$('eventBar').style.display='none'}catch(x){}
+  if(!EVS.songSet&&MODE==='lobby'){EVS.songSet=true;SONG='thunder';try{MUS.ensure();if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}return}
  if(e==='thor'){PROF.ev=PROF.ev||{};const ev=PROF.ev;if(!document.hidden)ev.thorT=(ev.thorT|0)+1;
   if(ev.thorT>=600&&!ev.thorU){ev.thorU=1;PROF.units.push({id:newId(),k:'thor'});saveProfile();
    thorCelebrate(ES2()?'¡THOR EL GRANDE!':'THOR THE GREAT!','⚡🔨🐕',ES2()?'¡Has jugado 10 minutos en el Día de Thor! Thor el Grande y su perro Thor ya están en tus unidades. Es LIMITADO.':'You played 10 minutes on Thor Day! Thor the Great and his dog Thor are now in your units. LIMITED unit!')}
@@ -2986,6 +2988,98 @@ function partyTick(dt,rt){const P=EVS.party;if(!P)return;P.t+=dt;
   b.bubT-=dt;tagAt('pty'+b.nm,b.bubT>0?b.nm+': '+b.bub:b.nm,a.x,a.y+2.55,a.z,b.bubT>0?'#ffd23f':'#d8ecff')}}
 {const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{if(evNow()==='thor'){if(!EVS.party)partyBuild();partyTick(dt,rt)}else if(EVS.party)partyKill()}catch(e){}}}
 window.__ev={force:k=>{EVF=k},now:()=>evNow(),tick:()=>thorTickSec(),party:()=>EVS.party};
+
+/* ===== The Great Museum: a huge Greek temple with rarity sections ===== */
+buildMuseum=function(S){
+ const X0=40;const ext=new TH.Group();S.add(ext);MUSEUM.ext=ext;
+ const g=new TH.Group();g.position.set(0,0,0);S.add(g);MUSEUM.g=g; // interior (hidden when far)
+ const MAR=mat(0xf4f0e6,{roughness:.45}),MAR2=mat(0xe6dfcf,{roughness:.55}),MAR3=mat(0xd6cdb8,{roughness:.6}),GOLDM=mat(0xffc83a,{metalness:.85,roughness:.25}),TERRA=mat(0xb5543a,{roughness:.8}),BLUE=mat(0x1e4f99,{roughness:.6});
+ const ns=o=>{o.traverse(c=>{if(c.isMesh)c.castShadow=false});return o};
+ const xA=22,xB=59,zA=-15.6,zB=15.6;
+ // stylobate (3 low marble steps)
+ [[0,.04],[.7,.08],[1.4,.12]].forEach(([inset,h])=>{const o=m(ext,GB,inset===1.4?MAR:MAR2,(xA+xB)/2,h/2,0,xB-xA-inset*2,h,zB-zA-inset*2);o.castShadow=false});
+ // inner floor with mosaic
+ m(ext,GB,mat(0xefe7d4,{roughness:.35}),40.5,.13,0,29,.02,24,0,0,0,1);
+ m(ext,GB,mat(0x1e4f99,{roughness:.4}),40.5,.145,0,28,.01,.25,0,0,0,1);
+ // peristyle columns
+ const H=9;const COL=[];
+ function column(x,z,big){const c=new TH.Group();c.position.set(x,0,z);ext.add(c);const r=big?.62:.5;
+  m(c,GB,MAR3,0,.28,0,r*2.6,.3,r*2.6);m(c,GC,MAR2,0,.55,0,r*1.15,.25,r*1.15);
+  m(c,new TH.CylinderGeometry(.86,1,1,16),MAR,0,.67+(H-1.5)/2,0,r,H-1.5,r);
+  for(let i=0;i<8;i++){const a=i/8*PI*2;m(c,GB,MAR3,Math.cos(a)*r*.93,.67+(H-1.5)/2,Math.sin(a)*r*.93,.05,H-1.6,.05,0,-a,0,1)}
+  m(c,GC,MAR2,0,H-.75,0,r*1.25,.25,r*1.25);m(c,GB,MAR,0,H-.5,0,r*2.6,.28,r*2.6);
+  [-1,1].forEach(s=>m(c,GC,MAR2,s*r*1.15,H-.68,0,.16,r*2.4,.16,PI/2,0,0,1));
+  COLL.push({x,z,r:r+.15});COL.push(c);return c}
+ for(let i=0;i<9;i++){const z=-13.6+i*3.4;column(23.2,z,true);column(57.8,z,true)}
+ for(let i=1;i<10;i++){const x=23.2+i*3.46;column(x,-14.6);column(x,14.6)}
+ // entablature (architrave, frieze with triglyphs, cornice)
+ const eL=xB-xA-.6,eW=zB-zA-.6,ey=H;
+ m(ext,GB,MAR2,40.5,ey+.45,0,eL,.9,eW);
+ m(ext,GB,MAR,40.5,ey+1.25,0,eL+.2,.7,eW+.2);
+ for(let i=0;i<24;i++){const x=xA+1+i*1.53;[zA+.15,zB-.15].forEach(z=>m(ext,GB,BLUE,x,ey+1.25,z,.45,.6,.06,0,0,0,1))}
+ for(let i=0;i<20;i++){const z=zA+1+i*1.54;[xA+.15,xB-.15].forEach(x=>m(ext,GB,BLUE,x,ey+1.25,z,.06,.6,.45,0,0,0,1))}
+ m(ext,GB,MAR3,40.5,ey+1.72,0,eL+.8,.25,eW+.8);
+ // pediments + roof
+ const RH=4.2,half=(zB-zA)/2+.4;
+ const sh=new TH.Shape();sh.moveTo(-half,0);sh.lineTo(half,0);sh.lineTo(0,RH);sh.lineTo(-half,0);
+ const ped=new TH.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:false});
+ [[xA+.3,-1],[xB-1.1,1]].forEach(([x,f])=>{const p=new TH.Mesh(ped,MAR);p.rotation.y=PI/2;p.position.set(x,ey+1.85,0);ext.add(p);
+  const sh2=new TH.Shape();const h2=half-1.2;sh2.moveTo(-h2,.35);sh2.lineTo(h2,.35);sh2.lineTo(0,RH-.9);sh2.lineTo(-h2,.35);const t=new TH.Mesh(new TH.ShapeGeometry(sh2),BLUE);t.rotation.y=f<0?-PI/2:PI/2;t.position.set(f<0?x-.03:x+.83,ey+1.85,0);ext.add(t)});
+ const slope=Math.hypot(half,RH),ang=Math.atan2(RH,half);
+ [-1,1].forEach(s=>{const r=m(ext,GB,TERRA,40.5,ey+1.85+RH/2,s*half/2,xB-xA+.6,.3,slope+.2,s*ang,0,0);r.castShadow=true;
+  for(let i=0;i<18;i++)m(ext,GB,mat(0x9a4430),xA+1+i*2.05,ey+1.85+RH/2+.17,s*half/2,.12,.08,slope,s*ang,0,0,1)});
+ m(ext,GC,GOLDM,xA+.4,ey+1.85+RH+.35,0,.3,.7,.3);m(ext,GS,GOLDM,xA+.4,ey+1.85+RH+.9,0,.32);
+ // gold relief of Blueush in the front pediment + sign
+ const sg=signMesh([['🏛️ THE GREAT MUSEUM',58],['Units of Blueush Tower Defense',34]],9,1.6,'#1e4f99');sg.position.set(xA-.18,ey+1.25,0);sg.rotation.y=-PI/2;ext.add(sg);
+ const rel=new TH.Group();rel.position.set(xA+.22,ey+2.05,0);rel.rotation.y=-PI/2;ext.add(rel);BOY.buildBoy(rel,1.9,{coat:0xffc83a,coatD:0xd49a00,pants:0xb8860b,skin:0xf2cf6a,hair:0xc89a20});ns(rel);
+ // cella walls with a giant doorway
+ const WH=H-.2,cx0=26,cx1=55,cz=12;const W=mat(0xece5d5,{roughness:.6});
+ m(ext,GB,W,(cx0+cx1)/2,WH/2,-cz,cx1-cx0,WH,.5);m(ext,GB,W,(cx0+cx1)/2,WH/2,cz,cx1-cx0,WH,.5);m(ext,GB,W,cx1,WH/2,0,.5,WH,cz*2);
+ m(ext,GB,W,cx0,WH/2,-7.5,.5,WH,9);m(ext,GB,W,cx0,WH/2,7.5,.5,WH,9);m(ext,GB,W,cx0,(WH+6.6)/2,0,.5,WH-6.6,6);
+ [-1,1].forEach(s=>{m(ext,GB,GOLDM,cx0-.3,3.3,s*3.05,.15,6.6,.2,0,0,0,1)});m(ext,GB,GOLDM,cx0-.3,6.6,0,.15,.25,6.3,0,0,0,1);
+ COLL.push({x:(cx0+cx1)/2,z:-cz,w:cx1-cx0,d:.5,h:WH},{x:(cx0+cx1)/2,z:cz,w:cx1-cx0,d:.5,h:WH},{x:cx1,z:0,w:.5,d:cz*2,h:WH},{x:cx0,z:-7.5,w:.5,d:9,h:WH},{x:cx0,z:7.5,w:.5,d:9,h:WH});
+ // ceiling with skylight
+ m(ext,GB,mat(0xd9d0bc,{roughness:.7}),40.5,WH+.1,-7,29,.2,10);m(ext,GB,mat(0xd9d0bc,{roughness:.7}),40.5,WH+.1,7,29,.2,10);
+ m(ext,GB,new TH.MeshStandardMaterial({color:0xfff6d8,emissive:0xfff2c8,emissiveIntensity:.9}),40.5,WH+.05,0,29,.06,4,0,0,0,1);
+ // === interior ===
+ const L1=new TH.PointLight(0xfff2dd,.55,30);L1.position.set(34,7,0);g.add(L1);const L2=new TH.PointLight(0xfff2dd,.55,30);L2.position.set(47,7,0);g.add(L2);
+ // inner colonnade along the nave
+ for(let i=0;i<6;i++){const x=30.5+i*4.3;[-3.6,3.6].forEach(z=>{const c=new TH.Group();c.position.set(x,0,z);g.add(c);m(c,GB,MAR3,0,.2,0,.9,.3,.9);m(c,new TH.CylinderGeometry(.85,1,1,14),MAR,0,3.4,0,.33,6.4,.33);m(c,GB,MAR,0,6.75,0,.9,.25,.9);COLL.push({x,z,r:.45})})}
+ // red carpet + giant golden statue
+ m(g,GB,mat(0xa8141c,{roughness:.9}),40,.16,0,26,.02,3,0,0,0,1);m(g,GB,GOLDM,40,.17,1.55,26,.02,.12,0,0,0,1);m(g,GB,GOLDM,40,.17,-1.55,26,.02,.12,0,0,0,1);
+ const ped0=new TH.Group();ped0.position.set(52.3,0,0);g.add(ped0);m(ped0,GB,MAR3,0,.4,0,3.2,.8,3.2);m(ped0,GB,MAR,0,1.0,0,2.6,.4,2.6);m(ped0,GB,GOLDM,0,1.21,0,2.65,.05,2.65);
+ const st=new TH.Group();st.position.y=1.25;st.rotation.y=-PI/2;ped0.add(st);BOY.buildBoy(st,4.2,{coat:0xffc83a,coatD:0xd49a00,pants:0xb8860b,skin:0xf2cf6a,hair:0xc89a20});ns(st);
+ COLL.push({x:52.3,z:0,w:3.3,d:3.3,h:1.4});
+ const pl=signMesh([['👑 BLUEUSH THE FIRST',46],['Hero of the Tower',30]],2.6,.7,'#8a6a10');pl.position.set(-1.62,.55,0);pl.rotation.y=-PI/2;ped0.add(pl);
+ // sections
+ const SEC=[['Common','⚪ COMMON HALL',30,-1],['Rare','🔵 RARE HALL',30,1],['Epic','🟣 EPIC HALL',38.6,-1],['Legendary','🟡 LEGENDARY HALL',38.6,1],['Mythic','🔴 MYTHIC HALL',47.2,-1],['Treasury','💎 TREASURY · Limited & Secret',47.2,1]];
+ const bySec={};for(const k of UK){const r=UNITS[k].r;const s=(r==='Limited'||r==='Secret')?'Treasury':r;(bySec[s]=bySec[s]||[]).push(k)}
+ for(const [key,title,x0,side] of SEC){const col=key==='Treasury'?'#00e5ff':RAR[key].c;
+  // coloured mosaic rug + walls of the bay
+  m(g,GB,mat(col,{roughness:.6}),x0+3.9,.15,side*8,7.6,.02,7.4,0,0,0,1);m(g,GB,mat(0xffffff,{roughness:.5}),x0+3.9,.155,side*8,7,.02,6.8,0,0,0,1);m(g,GB,mat(col,{roughness:.6}),x0+3.9,.16,side*8,6.4,.02,6.2,0,0,0,1);
+  if(x0>30)m(g,GB,MAR2,x0-.4,1.1,side*8.4,.35,2.2,6.6);
+  const ban=signMesh([[title,44]],5.6,.9,col);ban.position.set(x0+3.9,6.2,side*11.7);ban.rotation.y=side>0?PI:0;g.add(ban);
+  const ks=bySec[key]||[];const n=ks.length,cols=Math.min(4,Math.max(1,Math.ceil(Math.sqrt(n))));
+  ks.forEach((k,i)=>{const r=Math.floor(i/cols),c=i%cols;const x=x0+1.2+c*(5.4/Math.max(1,cols-1||1)),z=side*(5.0+r*2.0);
+   const slot=new TH.Group();slot.position.set(x,0,z);slot.rotation.y=side>0?PI:0;g.add(slot);
+   m(slot,GC,mat(0x6a6e78,{roughness:.4,metalness:.3}),0,.4,0,.55,.7,.55);m(slot,GC,mat(col,{emissive:col,emissiveIntensity:.25,roughness:.4}),0,.76,0,.57,.03,.57);
+   MUSEUM.slots[k]={slot,x,z,statue:null,label:null};COLL.push({x,z,r:.6})})}
+ // lobby boundary now reaches the museum
+ BOUNDS=[-34,60,-34,34]};
+
+/* ---------- admin fixes: nothing covers the Admin button, text box typing, event preview ---------- */
+(function(){const ta=$('adCmd');if(ta){ta.setAttribute('autocapitalize','sentences');ta.setAttribute('autocorrect','off');ta.setAttribute('spellcheck','false');
+ ['keydown','keyup','keypress'].forEach(t=>ta.addEventListener(t,e=>{if(e.key!=='Enter')e.stopPropagation()}));
+ ['touchstart','pointerdown','mousedown'].forEach(t=>ta.addEventListener(t,e=>e.stopPropagation(),{passive:true}))}
+ // event preview (admin only, local only, no rewards)
+ const host=$('adKill');if(host){const box=document.createElement('div');box.style.cssText='background:#0b1730;border-radius:14px;padding:10px;border:2px solid #8fd8ff';
+  box.innerHTML='<b>👁️ Preview admin event</b><div class="muted" style="font-size:13px;margin:3px 0 8px">Secret: only you see it, no rewards. Scheduled: ⚡ Thor Day — Sat 19 Dec, 7:00–24:00</div><button id="adPrev" class="k" style="width:100%;font-size:17px"></button>';
+  host.parentNode.insertBefore(box,host.nextSibling);const b=box.querySelector('#adPrev');
+  const sync=()=>{b.textContent=EVS.prev?'⏹ Stop preview':'▶️ Preview Thor Day';b.className=EVS.prev?'r':'k'};sync();
+  b.onclick=()=>{if(!PROF||!PROF.admin)return;EVS.prev=!EVS.prev;if(EVS.prev){EVF='thor'}else{EVF=null;if(SONG==='thunder'){SONG='rush';EVS.songSet=false;try{if(TRK.playing)trkStop();MUS.cur=null}catch(e){}}}sync();try{thorTickSec()}catch(e){}try{toast(EVS.prev?'👁️ Previewing Thor Day':'Preview off',1.6)}catch(e){}}}
+ // keep match HUD / Thunder button from covering the top-right buttons
+ setInterval(()=>{try{const tr=$('tr').getBoundingClientRect(),mt=$('mtop');if(mt&&mt.style.display!=='none'){mt.style.top='10px';const r=mt.getBoundingClientRect();if(r.right>tr.left-6&&r.left<tr.right&&r.top<tr.bottom)mt.style.top=(tr.bottom+6)+'px'}
+  const th=$('thBtn');if(th){let top=Math.max(62,tr.bottom+8);if(mt&&mt.style.display!=='none'){const r=mt.getBoundingClientRect();if(r.right>innerWidth-96)top=Math.max(top,r.bottom+8)}th.style.top=top+'px'}}catch(e){}},300)})();
 
 /* ---------- left side round buttons (Units / Shop / Trading) + hide toggle ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
