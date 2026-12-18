@@ -1943,7 +1943,7 @@ function matchTick(dt,rt){
  try{juiceTick(dt)}catch(e){}
  // projectiles
  for(const p of vis.proj){p.t+=dt;const k=Math.min(1,p.t/p.T);let tx=p.tx,tz=p.tz;if(p.tg!=null&&(p.k==='b'||p.k==='n'||p.k==='f')){const v=vis.e.get(p.tg);if(v){tx=v.x;tz=v.z}}
-  const x=p.fx+(tx-p.fx)*k,z=p.fz+(tz-p.fz)*k;let y=p.fy+(.3-p.fy)*k;if(p.k==='ban'||p.k==='rk'||p.k==='bomb'||p.k==='rainbow')y+=Math.sin(PI*k)*(p.k==='rk'?.6:1.1);p.g.position.set(x,y,z);try{trailFx(p,x,y,z,dt)}catch(e){}
+  const x=p.fx+(tx-p.fx)*k,z=p.fz+(tz-p.fz)*k;let y=p.fy+(.3-p.fy)*k;if(p.k==='ban'||p.k==='rk'||p.k==='bomb'||p.k==='rainbow'||p.k==='ham')y+=Math.sin(PI*k)*(p.k==='rk'?.6:1.1);p.g.position.set(x,y,z);try{trailFx(p,x,y,z,dt)}catch(e){}
   if(p.k==='ban'||p.k==='n')p.g.rotation.set(p.t*14,p.t*10,0);if(p.k==='rk')p.g.lookAt(tx,.3,tz);
   if(p.g.userData.rb)p.g.userData.rb.material.color.setHSL((M.rt*2)%1,.9,.55);
   if(k>=1){p.done=true;V.S.remove(p.g);try{impactFx(p,tx,tz)}catch(e){}if(p.k==='ban'||p.k==='rk'||p.k==='bomb'||p.k==='rainbow'||p.k==='fire'){burst(V.Pt,tx,.3,tz,p.k==='ban'?'#ffd23f':p.k==='rainbow'?'#ff3b6b':p.k==='fire'?'#ff5a00':'#ff8a00',p.k==='ban'?6:12);sfx('boom')}}}
@@ -2727,6 +2727,244 @@ function anonExit(){const k=ANON.open;const ov=document.getElementById('anonOv')
  try{if(MUS.master)MUS.master.gain.value=(typeof muted!=='undefined'&&muted)?0:.55}catch(e){}}
 addEventListener('pagehide',()=>{if(ANON.open)anonPush(ANON.open,true)});
 {const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{anonTick(dt,rt)}catch(e){}}}
+
+/* =====================================================================
+   THOR THE GREAT (limited unit) + his dog Thor + weekend events
+   - Thor here is the Thor of the old Norse stories (red beard, iron helmet,
+     hammer, belt of strength). Original design.
+   - Saturday 19 Dec 2026 07:00–24:00 (Madrid): THOR DAY
+   ===================================================================== */
+const EVTS=[{k:'thor',s:Date.UTC(2026,11,19,6),e:Date.UTC(2026,11,19,23)}];
+let EVF=null; // forced event (tests only)
+function evNow(){if(EVF)return EVF==='none'?null:EVF;const t=Date.now();for(const E of EVTS)if(t>=E.s&&t<E.e)return E.k;return null}
+function evNext(){const t=Date.now();for(const E of EVTS)if(t<E.s)return E;return null}
+
+/* ---------- Thor unit data ---------- */
+UNITS.thor={limited:true,name:'Thor the Great',r:'Limited',icon:'⚡',cost:1500,max:2,arch:'lob',proj:'ham',
+ desc:'LIMITED (Thor Day). Throws his hammer with lightning! His dog Thor fights by his side.',look:{coat:0x3d4f66,acc:0x8fd8ff},
+ lv:[{dmg:95,rate:1.1,range:3.8,splash:1.25},{dmg:150,rate:1.25,range:4.1,splash:1.35,cost:1500},{dmg:230,rate:1.4,range:4.4,splash:1.5,cost:2600},{dmg:360,rate:1.6,range:4.8,splash:1.7,cost:4200}]};
+if(!UK.includes('thor'))UK.push('thor');
+
+/* ---------- shared materials ---------- */
+const THM={
+ iron:mat(0x9aa3b0,{metalness:.85,roughness:.28}),ironD:mat(0x5b6370,{metalness:.8,roughness:.35}),gold:mat(0xffc83a,{metalness:.9,roughness:.22}),
+ red:mat(0x9c1b1b,{roughness:.8}),redD:mat(0x6e1010,{roughness:.85}),hair:mat(0xb5421c,{roughness:.75}),hairD:mat(0x8a2f12,{roughness:.8}),
+ leather:mat(0x5a3a22,{roughness:.85}),wood:mat(0x6b4224,{roughness:.8}),fur:mat(0xe9e2d4,{roughness:1}),
+ navy:mat(0x13183a,{roughness:.7}),kgold:mat(0xffd84a,{metalness:1,roughness:.15,emissive:0x5a3a00,emissiveIntensity:.4}),
+ white:mat(0xf4f4f0,{roughness:.85}),black:mat(0x16161a,{roughness:.8}),pink:mat(0xff8fa3,{roughness:.6}),nose:mat(0x0c0c0e,{roughness:.3})};
+const THOR_BOY={coat:0x3d4f66,coatD:0x2a3648,pants:0x4a3322,hair:0xb5421c,tee:0x7d8592};
+const KING_BOY={coat:0x1c2450,coatD:0x10163a,pants:0x1a1a26,hair:0xf2cf5a,tee:0xffd84a};
+function glowMat(c,i){return new TH.MeshStandardMaterial({color:C(c),emissive:C(c),emissiveIntensity:i||1.6,roughness:.4})}
+
+/* ---------- the hammer ---------- */
+function thorHammer(p,king){const g=new TH.Group();p.add(g);
+ m(g,GC,THM.leather,0,-.07,0,.017,.17,.017);m(g,GC,THM.wood,0,-.17,0,.02,.03,.02);m(g,GTt,THM.gold,0,-.155,0,.02,.02,.02,PI/2);
+ for(let i=0;i<4;i++)m(g,GTt,THM.ironD,0,-.11+i*.035,0,.019,.019,.019,PI/2);
+ const hd=king?THM.kgold:THM.iron;m(g,GB,hd,0,.04,0,.13,.075,.075);m(g,GB,THM.ironD,0,.04,0,.135,.05,.08);
+ [-1,1].forEach(s=>{m(g,GB,king?THM.gold:THM.ironD,s*.066,.04,0,.012,.085,.085)});
+ m(g,GB,THM.gold,0,.04,.039,.07,.012,.004);m(g,GB,THM.gold,0,.04,-.039,.07,.012,.004); // rune bands
+ if(king){const gl=glowMat(0x8fd8ff,2.2);g.userData.glow=gl;[-1,1].forEach(s=>m(g,GB,gl,s*.074,.04,0,.006,.06,.06,0,0,0,1));m(g,GO,gl,0,.04,.042,.02,.02,.008,0,0,0,1);m(g,GO,gl,0,.04,-.042,.02,.02,.008,0,0,0,1)}
+ return g}
+
+/* ---------- dress a BOY as Thor (king = Storm King skin) ---------- */
+function thorDress(b,king){const H=b.head,T=b.torso,P=king?THM.kgold:THM.iron;const out={b,king};
+ // helmet
+ m(H,new TH.SphereGeometry(1,16,10,0,PI*2,0,PI*.5),P,0,.115,0,.124,.115,.124);
+ m(H,GTt,king?THM.gold:THM.ironD,0,.12,0,.126,.126,.5,PI/2);m(H,GB,P,0,.11,.118,.022,.09,.012);
+ m(H,GB,king?THM.gold:THM.ironD,0,.2,0,.018,.06,.2);
+ if(king){const cr=new TH.Group();cr.position.y=.2;H.add(cr);for(let i=0;i<7;i++){const a=i/7*PI*2;m(cr,GCo,THM.kgold,Math.cos(a)*.11,.04,Math.sin(a)*.11,.018,.07,.018)}
+  const gl=glowMat(0x8fd8ff,2.4);out.eyes=gl;[-1,1].forEach(s=>m(H,GS,gl,s*.04,.095,.104,.016,.012,.008,0,0,0,1));m(H,GO,glowMat(0x8fd8ff,2),0,.2,.12,.022,.03,.01,0,0,0,1)}
+ // hair + beard
+ const hm=king?mat(0xf2cf5a,{roughness:.6}):THM.hair,hd=king?mat(0xc9a23a,{roughness:.7}):THM.hairD;
+ m(H,GS,hm,0,.05,-.07,.105,.12,.07);m(H,GS,hm,0,-.04,-.08,.08,.09,.05);
+ m(H,GS,hm,0,-.025,.07,.085,.05,.055);m(H,GS,hd,0,-.045,.088,.055,.045,.04);m(H,GC,hd,0,-.085,.095,.014,.07,.014,.2);m(H,GS,THM.gold,0,-.125,.105,.016);
+ m(H,GS,hm,0,.062,.103,.055,.013,.02); // moustache
+ // chest armour + belt of strength
+ m(T,GB,king?THM.kgold:THM.ironD,0,.27,.098,.2,.17,.03);[-1,1].forEach(s=>m(T,GB,THM.leather,0,.27,.117,.035,.26,.01,0,0,s*.6));m(T,GS,THM.gold,0,.27,.122,.022,.022,.01);
+ m(T,GTt,king?THM.gold:THM.leather,0,.05,0,.158,.118,.9,PI/2);m(T,GB,THM.gold,0,.05,.118,.06,.05,.02);
+ // shoulder plates + fur
+ [b.armL,b.armR].forEach(A=>{m(A.sh,GS,P,0,.01,0,.065,.05,.065);m(A.el,GC,king?THM.gold:THM.leather,0,-.15,0,.042,.1,.042)});
+ if(!king)m(T,GTt,THM.fur,0,.4,-.03,.135,.1,.8,PI/2);
+ // cape
+ const cp=new TH.Group();cp.position.set(0,.42,-.1);T.add(cp);out.cape=cp;
+ m(cp,GB,king?THM.navy:THM.red,0,-.26,0,.3,.52,.014);m(cp,GB,king?THM.gold:THM.redD,0,-.52,.001,.3,.03,.016);
+ if(king){m(cp,GB,THM.gold,-.15,-.26,.001,.012,.52,.016);m(cp,GB,THM.gold,.15,-.26,.001,.012,.52,.016);const bolt=glowMat(0x8fd8ff,1.8);m(cp,GO,bolt,0,-.25,-.012,.05,.09,.005,0,0,0,1)}
+ // hammer in right hand
+ const hm2=thorHammer(b.armR.hd,king);hm2.position.set(0,-.05,.0);hm2.rotation.set(-PI/2+.3,0,0);out.hammer=hm2;
+ if(king){// lightning aura
+  const au=new TH.Group();b.root.add(au);out.aura=au;const gm=glowMat(0x8fd8ff,2.2);
+  m(au,GTt,gm,0,.08,0,.42,.42,.6,PI/2,0,0,1);m(au,GTt,glowMat(0xffd84a,1.6),0,.08,0,.34,.34,.4,PI/2,0,0,1);
+  out.sparks=[];for(let i=0;i<7;i++){const sp=m(au,GO,i%2?glowMat(0xffd84a,2):gm,0,0,0,.03,.05,.03,0,0,0,1);sp.userData.ph=i*.9;out.sparks.push(sp)}}
+ return out}
+
+/* ---------- Thor the dog (black & white, wearing his Thor shirt) ---------- */
+let SHIRT_TEX=null;
+function shirtTex(){if(SHIRT_TEX)return SHIRT_TEX;const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
+ x.fillStyle='#c4161c';x.fillRect(0,0,256,128);x.fillStyle='#8a0e12';for(let i=0;i<256;i+=16)x.fillRect(i,118,8,10);
+ x.fillStyle='#ffd23f';x.beginPath();x.moveTo(40,14);x.lineTo(20,66);x.lineTo(38,66);x.lineTo(26,114);x.lineTo(66,52);x.lineTo(46,52);x.lineTo(60,14);x.closePath();x.fill();
+ x.font='900 54px system-ui,Arial,sans-serif';x.textAlign='left';x.textBaseline='middle';x.lineWidth=6;x.strokeStyle='#5a0a0c';x.strokeText('THOR',84,66);x.fillStyle='#fff';x.fillText('THOR',84,66);
+ SHIRT_TEX=new TH.CanvasTexture(c);return SHIRT_TEX}
+function thorDog(parent){const g=new TH.Group();parent.add(g);const d={g,legs:[]};const W=THM.white,K=THM.black;
+ const body=new TH.Group();body.position.y=.25;g.add(body);d.body=body;
+ m(body,GS,K,0,0,0,.12,.11,.22);m(body,GS,W,0,-.045,.03,.09,.07,.17);
+ // shirt
+ const sm=new TH.MeshStandardMaterial({map:shirtTex(),roughness:.85});m(body,GC,sm,0,.005,-.01,.128,.24,.118,PI/2);
+ m(body,GTt,mat(0xffd23f),0,.005,.11,.105,.095,.9);
+ // head
+ const hd=new TH.Group();hd.position.set(0,.1,.2);body.add(hd);d.head=hd;
+ m(hd,GS,K,0,0,0,.09,.085,.09);m(hd,GS,W,0,.0,.06,.025,.07,.04);m(hd,GS,W,0,-.035,.085,.055,.045,.06);m(hd,GS,THM.nose,0,-.02,.14,.02,.016,.016);
+ [-1,1].forEach(s=>{m(hd,GS,basic(0x111111),s*.038,.02,.078,.014,.016,.01);m(hd,GS,basic(0xffffff),s*.034,.026,.086,.004,.004,.003);
+  const e=m(hd,GCo,K,s*.065,.08,-.01,.035,.07,.02,0,0,s*.35);e.rotation.x=-.2});
+ m(hd,GS,THM.pink,0,-.07,.11,.022,.008,.03);
+ // collar tag
+ m(hd,GTt,mat(0x1f6be0),0,-.07,.0,.075,.075,1.3,PI/2-.3);m(hd,GC,THM.gold,0,-.11,.06,.014,.004,.014,PI/2);
+ // legs
+ [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sz])=>{const L=new TH.Group();L.position.set(sx*.065,-.05,sz*.12);body.add(L);m(L,GC,K,0,-.08,0,.028,.14,.028);m(L,GS,W,0,-.17,.01,.032,.025,.04);d.legs.push(L)});
+ // tail
+ const tl=new TH.Group();tl.position.set(0,.04,-.21);body.add(tl);d.tail=tl;m(tl,GC,K,0,.06,-.02,.022,.13,.022,-.5);m(tl,GS,W,0,.12,-.05,.028);
+ return d}
+function animDog(d,dt,rt,moving,excite){const w=rt*(moving?14:3);
+ d.tail.rotation.z=Math.sin(rt*(excite?22:9))*.6;
+ d.legs.forEach((L,i)=>{L.rotation.x=moving?Math.sin(w+(i===0||i===3?0:PI))*.6:0});
+ d.body.position.y=.25+(moving?Math.abs(Math.sin(w))*.025:Math.sin(rt*2)*.004);
+ d.head.rotation.x=excite?Math.sin(rt*18)*.15:Math.sin(rt*1.3)*.05;d.head.rotation.y=Math.sin(rt*.7)*.25}
+
+/* ---------- unit model ---------- */
+CRE.thor=function(T,o){const B=BOY.buildBoy(T,.72,THOR_BOY);const out=thorDress(B,false);o.thorB=B;o.thorO=out;
+ BOY.pose(B,[-.55,-.25,-.6],[-.1,.25,-.2]);
+ const dg=cG(T,.33,0,.1);dg.scale.setScalar(.75);dg.rotation.y=-.4;o.dog=thorDog(dg);
+ const au=m(T,GTt,glowMat(0x8fd8ff,1.6),0,.04,0,.5,.5,.5,PI/2,0,0,1);o.thAura=au;o.wep=cG(T,0,.6,.1);o.wep0=.1};
+{const _ac=animCre;animCre=function(o,t,rt){_ac(o,t,rt);if(!o.thorB)return;const s=t.recoil||0,B=o.thorB;
+ // throw: wind back, then whip forward; hammer is gone while flying and comes back
+ const a=s>.55?-2.9+(1-s)*1.2:-.55-s*1.8;B.armR.sh.rotation.x=a;B.armR.el.rotation.x=-.4;
+ if(s>(o.prevS||0)+.05)o.thrT=rt;o.prevS=s;o.thorO.hammer.visible=!(o.thrT&&rt-o.thrT<.48);
+ if(o.thorO.cape)o.thorO.cape.rotation.x=.12+Math.sin(rt*3)*.06+s*.25;
+ o.thAura.rotation.z=rt*2;o.thAura.material.emissiveIntensity=1.2+Math.abs(Math.sin(rt*13))*(Math.random()<.08?2.5:.4)+s*2;
+ animDog(o.dog,1/60,rt,false,s>.2)}}
+
+/* ---------- hammer projectile + impacts ---------- */
+{const _vp=vProj;vProj=function(k,fx,fy,fz,tx,tz,tg,col){if(k!=='ham')return _vp(k,fx,fy,fz,tx,tz,tg,col);
+ const g=new TH.Group();M.V.S.add(g);const h=thorHammer(g,false);h.scale.setScalar(1.6);const gl=m(g,GS,basic(0x8fd8ff,{transparent:true,opacity:.35}),0,0,0,.16,.16,.16,0,0,0,1);
+ M.vis.proj.push({k:'ham',g,fx,fy,fz,tx,tz,tg,t:0,T:.5})}}
+{const _ix=impactFx;impactFx=function(p,tx,tz){if(p&&p.k==='ham'){try{skyBolt(tx,tz,'#8fd8ff');jring(tx,tz,1.3,'#8fd8ff',.45);jring(tx,tz,.8,'#ffffff',.35);jsph(tx,.35,tz,.35,'#d8f6ff',.3,3);
+  for(let i=0;i<10;i++){const a=i/10*PI*2;jsph(tx+Math.cos(a)*.3,.25,tz+Math.sin(a)*.3,.06,i%2?'#ffd23f':'#8fd8ff',.6,0,1.6,1)}shake(.1);sfx('boom')}catch(e){}return}return _ix(p,tx,tz)}}
+{const _tf=trailFx;trailFx=function(p,x,y,z,dt){if(p&&p.k==='ham'){p.g.rotation.x+=dt*22;if(Math.random()<.7)jsph(x,y,z,.05,Math.random()<.5?'#8fd8ff':'#ffffff',.25,0,0,.8);return}return _tf(p,x,y,z,dt)}}
+
+/* ---------- avatars: Thor skin during Thor Day, Storm King skin if owned & ON ---------- */
+function skinFor(look){if(look&&look.sk==='thorking')return'thorking';const e=evNow();if(e==='thor')return'thor';return null}
+{const _lb=lookToBoy;lookToBoy=function(lk){const s=skinFor(lk);if(s==='thor')return THOR_BOY;if(s==='thorking')return KING_BOY;return _lb(lk)}}
+{const _af=avatarFor;avatarFor=function(peer,parent,look){
+ const ev=evNow(),npcThor=!look&&ev==='thor';const lk=npcThor?{c:'#3d4f66',h:'none',p:'#4a3322'}:look;
+ const a=_af(peer,parent,lk&&skinFor(lk)?Object.assign({},lk,{h:'none'}):lk);const s=skinFor(lk);
+ if(s==='thor'||s==='thorking'){a.th=thorDress(a.b,s==='thorking');const dg=new TH.Group();dg.position.set(.62,0,-.1);a.g.add(dg);a.dog=thorDog(dg);a.dog.g.scale.setScalar(1.05)}
+ a.skin=s;return a}}
+{const _aa=animAvatar;animAvatar=function(a,dt,tx,ty,tz,tyaw,force,air,emote){const px=a.x,pz=a.z;_aa(a,dt,tx,ty,tz,tyaw,force,air,emote);
+ if(!a.th)return;const rt=performance.now()/1000,mv=Math.hypot(a.x-px,a.z-pz)>.002;
+ if(a.th.cape)a.th.cape.rotation.x=.1+(mv?.35+Math.sin(rt*12)*.08:Math.sin(rt*2)*.05);
+ if(a.dog)animDog(a.dog,dt,rt,mv,!!emote);
+ if(a.th.king){a.th.aura.rotation.y=rt*1.6;a.th.sparks.forEach((sp,i)=>{const ph=rt*2.4+sp.userData.ph;sp.position.set(Math.cos(ph)*.4,.2+((rt*.6+i*.15)%1)*1.3,Math.sin(ph)*.4);sp.rotation.y=rt*6});
+  a.th.eyes.emissiveIntensity=2+Math.sin(rt*8)*.6;const hg=a.th.hammer.userData.glow;if(hg)hg.emissiveIntensity=1.8+(Math.random()<.1?3:Math.sin(rt*20)*.5)}}}
+
+/* ---------- special: THUNDER HAMMER ---------- */
+{const _sp=special;special=function(u,st,tg){if(u.k!=='thor')return _sp(u,st,tg);
+ const U=UNITS.thor,N=4;if(!tg)return;u.spc=(u.spc|0)+1;if(u.spc<N)return;u.spc=0;const s=M.s,bm=u.bmul||1;const pts=[];
+ const ts=s.e.filter(e=>!e.dead&&(e.x-tg.x)**2+(e.z-tg.z)**2<=2.8*2.8).slice(0,6);for(const e of ts){hurt(e,st.dmg*bm*1.4,true);e.slowT=Math.max(e.slowT,.6);e.slow=.2;pts.push([e.x,e.z])}
+ pushFx({k:'sp',x:u.x,z:u.z,a:'lob',n:'⚡ THUNDER HAMMER!',pts,uk:'thor'})}}
+{const _f2=fx2;fx2=function(f){if(f&&f.k==='sp'&&f.uk==='thor'){try{bigTxt(f.n,f.x,f.z,'#8fd8ff');jring(f.x,f.z,1.6,'#8fd8ff',.5);
+  (f.pts||[]).forEach((p,i)=>setTimeout(()=>{if(M&&M.V){skyBolt(p[0],p[1],'#8fd8ff');jring(p[0],p[1],.9,'#ffffff',.35);jsph(p[0],.3,p[1],.25,'#8fd8ff',.3,3)}},i*80));shake(.3)}catch(e){}return true}return _f2(f)}}
+
+/* ===================== THOR DAY event (Sat 19 Dec 2026, 07:00–24:00 Madrid) ===================== */
+TRACKS.thunder={name:'Thunder Party (Thor Day)',short:'Thunder Party',icon:'⚡',url:'thunder_party.mp3',gain:1};
+const EVS={last:undefined,saveT:0,party:null,songSet:false};
+(function(){const st=document.createElement('style');st.textContent=`
+#thorBar{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:30;display:none;padding:7px 16px;border-radius:16px;border:3px solid #8fd8ff;background:linear-gradient(90deg,#16203f,#2a3f7a,#16203f);color:#fff;font:900 14px system-ui,Arial,sans-serif;text-align:center;box-shadow:0 0 18px #8fd8ff88;pointer-events:none;max-width:86vw}
+#thorBar .pb{height:7px;border-radius:5px;background:#0006;margin-top:5px;overflow:hidden}#thorBar .pb i{display:block;height:100%;background:linear-gradient(90deg,#8fd8ff,#ffd23f)}
+#thorWin{position:fixed;inset:0;z-index:260;display:none;align-items:center;justify-content:center;background:radial-gradient(#2a3f7acc,#050814ee);font-family:system-ui,Arial,sans-serif;color:#fff;text-align:center}
+#thorWin .bx{padding:22px 26px;border-radius:24px;border:4px solid #8fd8ff;background:#101a38;box-shadow:0 0 40px #8fd8ff;max-width:88vw;animation:twpop .5s cubic-bezier(.2,1.6,.4,1)}
+#thorWin h2{margin:0 0 6px;font-size:30px;color:#ffd23f;text-shadow:0 3px 0 #000}#thorWin p{margin:6px 0 14px;font-size:16px;font-weight:700;opacity:.9}#thorWin .big{font-size:84px;line-height:1.1;filter:drop-shadow(0 0 16px #8fd8ff)}
+#thorWin button{padding:12px 28px;border:0;border-radius:16px;background:#ffd23f;color:#1a1a1a;font:900 18px system-ui;box-shadow:0 5px 0 #a07a00;cursor:pointer}
+@keyframes twpop{from{transform:scale(.3)}to{transform:scale(1)}}
+.cfx{position:fixed;top:-20px;width:10px;height:14px;z-index:261;pointer-events:none;animation:cff linear forwards}@keyframes cff{to{transform:translateY(110vh) rotate(720deg)}}`;document.head.appendChild(st);
+ const b=document.createElement('div');b.id='thorBar';document.body.appendChild(b);
+ const w=document.createElement('div');w.id='thorWin';document.body.appendChild(w)})();
+const ES2=()=>window.__LANG==='es';
+function fmtMS(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function thorCelebrate(title,emoji,text){const w=document.getElementById('thorWin');w.innerHTML=`<div class="bx"><div class="big">${emoji}</div><h2>${title}</h2><p>${text}</p><button>${ES2()?'¡GENIAL!':'AWESOME!'}</button></div>`;
+ w.style.display='flex';w.querySelector('button').onclick=()=>{w.style.display='none'};try{sfx('win')}catch(e){}
+ const cols=['#ffd23f','#8fd8ff','#ff3b6b','#ffffff','#7dff9a'];for(let i=0;i<70;i++){const c=document.createElement('div');c.className='cfx';c.style.left=Math.random()*100+'vw';c.style.background=cols[i%5];c.style.animationDuration=(1.8+Math.random()*1.8)+'s';c.style.animationDelay=Math.random()*.6+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),4200)}}
+/* playtime + rewards */
+function thorTickSec(){const e=evNow(),bar=document.getElementById('thorBar');
+ if(e!==EVS.last){const first=EVS.last===undefined;EVS.last=e;if(!first)evFlip()}
+ if(!PROF){bar.style.display='none';return}
+ if(e==='thor'){PROF.ev=PROF.ev||{};const ev=PROF.ev;if(!document.hidden)ev.thorT=(ev.thorT|0)+1;
+  if(ev.thorT>=600&&!ev.thorU){ev.thorU=1;PROF.units.push({id:newId(),k:'thor'});saveProfile();
+   thorCelebrate(ES2()?'¡THOR EL GRANDE!':'THOR THE GREAT!','⚡🔨🐕',ES2()?'¡Has jugado 10 minutos en el Día de Thor! Thor el Grande y su perro Thor ya están en tus unidades. Es LIMITADO.':'You played 10 minutes on Thor Day! Thor the Great and his dog Thor are now in your units. LIMITED unit!')}
+  if(ev.thorT>=1800&&!ev.thorK){ev.thorK=1;PROF.owns=PROF.owns||[];if(!PROF.owns.includes('skin:thorking'))PROF.owns.push('skin:thorking');lookOf().sk='thorking';saveProfile();try{rebuildMyAvatar()}catch(x){}
+   thorCelebrate(ES2()?'¡SKIN REY DE LA TORMENTA!':'STORM KING SKIN!','👑⚡',ES2()?'¡30 minutos! Has ganado la skin limitada Rey de la Tormenta: armadura dorada, ojos brillantes y rayos. Actívala o desactívala en Avatar.':'30 minutes! You unlocked the limited Storm King Thor skin: golden armor, glowing eyes and lightning. Turn it on or off in Avatar.')}
+  EVS.saveT++;if(EVS.saveT>=20){EVS.saveT=0;saveProfile()}
+  const t=ev.thorT|0;let line,pct;
+  if(!ev.thorU){line=(ES2()?'⏱ Juega 10 min → Thor el Grande 🐕':'⏱ Play 10 min → Thor the Great 🐕')+' · '+fmtMS(600-t);pct=t/600}
+  else if(!ev.thorK){line=(ES2()?'⏱ Juega 30 min → skin Rey de la Tormenta 👑':'⏱ Play 30 min → Storm King skin 👑')+' · '+fmtMS(1800-t);pct=t/1800}
+  else{line=ES2()?'✅ ¡Tienes todas las recompensas!':'✅ You got all the Thor Day rewards!';pct=1}
+  bar.innerHTML=`⚡ ${ES2()?'¡DÍA DE THOR!':'THOR DAY!'} ⚡ <span style="opacity:.85">${ES2()?'termina en':'ends in'} ${fmtMs(EVTS[0].e-Date.now())}</span><br>${line}<div class="pb"><i style="width:${Math.min(100,pct*100)}%"></i></div>`;
+  bar.style.display='block';try{$('eventBar').style.display='none'}catch(x){}
+  if(!EVS.songSet&&MODE==='lobby'){EVS.songSet=true;SONG='thunder';try{MUS.ensure();if(TRK.playing)trkStop();MUS.cur=null;const sb=$('bSong');if(sb)sb.textContent='🎵 '+TRACKS.thunder.short}catch(x){}}}
+ else{const nx=evNext();if(nx&&nx.k==='thor'&&nx.s-Date.now()<36*3600e3){bar.innerHTML=`⚡ ${ES2()?'DÍA DE THOR':'THOR DAY'}: ${ES2()?'mañana 7:00 – 24:00':'Saturday 7:00 – 24:00'} · ${ES2()?'empieza en':'starts in'} ${fmtMs(nx.s-Date.now())} ⚡<br><span style="opacity:.85;font-size:12px">${ES2()?'10 min = unidad Thor el Grande · 30 min = skin limitada':'10 min = Thor the Great unit · 30 min = limited skin'}</span>`;bar.style.display=MODE==='lobby'?'block':'none'}
+  else bar.style.display='none';
+  if(EVS.songSet&&SONG==='thunder'){EVS.songSet=false;SONG='rush';try{if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}}}
+setInterval(()=>{try{thorTickSec()}catch(e){}},1000);
+function evFlip(){try{rebuildMyAvatar()}catch(e){}try{LOBBY.av.forEach(a=>{LOBBY.scene.remove(a.g);if(a.pet)LOBBY.scene.remove(a.pet.root)});LOBBY.av.clear()}catch(e){}partyKill()}
+
+/* Storm King skin on/off in the Avatar shop */
+{const _ra=renderAvatarShop;renderAvatarShop=function(){_ra();if(!PROF||!(PROF.owns||[]).includes('skin:thorking'))return;const L=lookOf(),on=L.sk==='thorking';
+ const d=document.createElement('div');d.innerHTML=`<h3 style="margin:10px 0 6px">⭐ ${ES2()?'Skins especiales':'Special skins'}</h3><div class="mini"><button class="${on?'y':'k'}" style="min-width:150px">👑⚡ Storm King Thor<br><small>${on?'✓ ON':ES2()?'Tocar para ponerla':'Tap to wear'}</small></button></div>`;
+ d.querySelector('button').onclick=()=>{L.sk=on?null:'thorking';saveProfile();try{rebuildMyAvatar()}catch(e){}renderAvatarShop()};$('avBody').appendChild(d)}}
+
+/* ---------- party lobby ---------- */
+const PARTY_NAMES=['xXThunderKidXx','pixelwolf77','NoobSlayer_9','lil_bolt','MjolnirMaster','crazytaco','SpeedyNugget','frostbyte','zapzap_44','KaboomKing'];
+const PARTY_SAY=['THOR DAY!!! ⚡','⚡⚡⚡','my dog is so cute 🐕','LETS GOOO','best event ever','10 more minutes for Thor!!','who has Storm King?? 👑','🎉🎉🎉','dance party!! 💃','BOOM ⚡'];
+function partyBuild(){const S=LOBBY.scene;if(!S||EVS.party)return;const P={g:new TH.Group(),bots:[],conf:null,beams:[],t:0,flash:0,bolt:null,nextBolt:4};S.add(P.g);EVS.party=P;
+ // disco ball + light beams
+ const ball=new TH.Mesh(new TH.IcosahedronGeometry(.9,1),new TH.MeshStandardMaterial({color:0xe8eef8,metalness:1,roughness:.12,flatShading:true,emissive:0x223355,emissiveIntensity:.4}));ball.position.set(0,8.2,0);P.g.add(ball);P.ball=ball;
+ m(P.g,GC,mat(0x888888),0,9.6,0,.03,2.2,.03);
+ const cols=[0xff3b6b,0x8fd8ff,0xffd23f,0x7dff9a,0xb05cff,0xff8a00];
+ for(let i=0;i<6;i++){const piv=new TH.Group();piv.position.copy(ball.position);P.g.add(piv);const cm=new TH.MeshBasicMaterial({color:cols[i],transparent:true,opacity:.18,depthWrite:false,blending:TH.AdditiveBlending,side:TH.DoubleSide});
+  const cone=new TH.Mesh(new TH.ConeGeometry(1.4,8.2,16,1,true),cm);cone.position.y=-4.1;piv.add(cone);piv.userData.ph=i/6*PI*2;P.beams.push(piv);
+  const spot=new TH.Mesh(new TH.CircleGeometry(1.5,20),new TH.MeshBasicMaterial({color:cols[i],transparent:true,opacity:.35,depthWrite:false,blending:TH.AdditiveBlending}));spot.rotation.x=-PI/2;P.g.add(spot);piv.userData.spot=spot}
+ // floating THOR DAY sign
+ const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,512,0);gr.addColorStop(0,'#16203f');gr.addColorStop(.5,'#2a3f7a');gr.addColorStop(1,'#16203f');x.fillStyle=gr;x.fillRect(0,0,512,128);
+ x.strokeStyle='#8fd8ff';x.lineWidth=8;x.strokeRect(4,4,504,120);x.font='900 70px system-ui,Arial';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#ffd23f';x.strokeStyle='#000';x.lineWidth=8;x.strokeText('⚡ THOR DAY ⚡',256,68);x.fillText('⚡ THOR DAY ⚡',256,68);
+ const sg=new TH.Sprite(new TH.SpriteMaterial({map:new TH.CanvasTexture(c),depthWrite:false}));sg.scale.set(7,1.75,1);sg.position.set(0,11.4,0);P.g.add(sg);P.sign=sg;
+ // confetti
+ const N=360,pos=new Float32Array(N*3),col=new Float32Array(N*3),cc=[[1,.85,.25],[.56,.85,1],[1,.23,.42],[.5,1,.6],[1,1,1]];
+ for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*30;pos[i*3+1]=Math.random()*14;pos[i*3+2]=(Math.random()-.5)*30;const q=cc[i%5];col.set(q,i*3)}
+ const geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.BufferAttribute(pos,3));geo.setAttribute('color',new TH.BufferAttribute(col,3));
+ P.conf=new TH.Points(geo,new TH.PointsMaterial({size:.16,vertexColors:true}));P.g.add(P.conf);
+ // party people (all Thor today, each with a dog)
+ PARTY_NAMES.slice(0,8).forEach((nm,i)=>{const a=avatarFor('party-'+nm,S,null);a.g.traverse(o=>{if(o.isMesh)o.castShadow=false});const ang=i/8*PI*2,R=4.6+(i%2)*1.1;
+  a.x=Math.cos(ang)*R;a.z=Math.sin(ang)*R;a.y=0;a.gy=0;a.yaw=Math.atan2(-a.x,-a.z);P.bots.push({a,nm,ang,R,em:{k:'dance',t:Date.now()-i*400},jump:0,say:3+Math.random()*8,bub:'',bubT:0,mode:i%3})});
+ return P}
+function partyKill(){const P=EVS.party;if(!P)return;try{LOBBY.scene.remove(P.g);P.bots.forEach(b=>LOBBY.scene.remove(b.a.g))}catch(e){}EVS.party=null}
+function lobbyBolt(P){const S=LOBBY.scene,a=Math.random()*PI*2,R=24+Math.random()*10,x=Math.cos(a)*R,z=Math.sin(a)*R;const pts=[];let px=x,pz=z;
+ for(let y=26;y>=0;y-=2.6){pts.push(new TH.Vector3(px,y,pz));px+=(Math.random()-.5)*1.6;pz+=(Math.random()-.5)*1.6}
+ const g=new TH.Group();const mtl=new TH.MeshBasicMaterial({color:0xd8f6ff,transparent:true,opacity:1});for(let i=0;i<pts.length-1;i++){const A=pts[i],B=pts[i+1],L=A.distanceTo(B);const s=new TH.Mesh(GC,mtl);s.scale.set(.12,L,.12);s.position.copy(A).add(B).multiplyScalar(.5);s.lookAt(B);s.rotateX(PI/2);g.add(s)}
+ S.add(g);P.bolt={g,mtl,t:.35};P.flash=.25;try{sfx('boom')}catch(e){}}
+function partyTick(dt,rt){const P=EVS.party;if(!P)return;P.t+=dt;
+ P.ball.rotation.y=rt*.6;P.sign.position.y=11.4+Math.sin(rt*1.5)*.2;
+ P.beams.forEach((b,i)=>{const ph=b.userData.ph+rt*.7;b.rotation.set(Math.sin(ph*1.3)*.55,0,Math.cos(ph)*.55);const v=new TH.Vector3(0,-8.2,0).applyEuler(b.rotation).add(b.position);b.userData.spot.position.set(v.x,.04,v.z)});
+ const pa=P.conf.geometry.attributes.position;for(let i=0;i<pa.count;i++){let y=pa.getY(i)-dt*(1.2+(i%5)*.25);if(y<0)y=14;pa.setY(i,y);pa.setX(i,pa.getX(i)+Math.sin(rt*2+i)*dt*.3)}pa.needsUpdate=true;
+ P.nextBolt-=dt;if(P.nextBolt<=0){P.nextBolt=6+Math.random()*7;lobbyBolt(P)}
+ if(P.bolt){P.bolt.t-=dt;P.bolt.mtl.opacity=Math.max(0,P.bolt.t/.35)*(Math.random()<.5?1:.4);if(P.bolt.t<=0){LOBBY.scene.remove(P.bolt.g);P.bolt=null}}
+ if(P.flash>0){P.flash-=dt;try{if(DN.hemi)DN.hemi.intensity+=P.flash*6}catch(e){}}
+ for(const b of P.bots){const a=b.a;let tx=a.x,tz=a.z,em=b.em,force=false;
+  if(b.mode===2){b.ang+=dt*.25;tx=Math.cos(b.ang)*b.R;tz=Math.sin(b.ang)*b.R;em=null}
+  b.jump-=dt;let ty=0;if(b.mode===1&&Math.sin(rt*3+b.ang*3)>.92)ty=.5;
+  const yaw=b.mode===2?Math.atan2(tx-a.x,tz-a.z)+PI:Math.atan2(-a.x,-a.z)+PI;
+  animAvatar(a,dt,tx,ty,tz,b.mode===2?Math.atan2(-(tx-a.x),-(tz-a.z)):Math.atan2(a.x,a.z),b.mode===2?true:null,ty>.1,em);
+  b.say-=dt;if(b.say<=0){b.say=7+Math.random()*12;b.bub=PARTY_SAY[Math.floor(Math.random()*PARTY_SAY.length)];b.bubT=3.5}
+  b.bubT-=dt;tagAt('pty'+b.nm,b.bubT>0?b.nm+': '+b.bub:b.nm,a.x,a.y+2.55,a.z,b.bubT>0?'#ffd23f':'#d8ecff')}}
+{const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{if(evNow()==='thor'){if(!EVS.party)partyBuild();partyTick(dt,rt)}else if(EVS.party)partyKill()}catch(e){}}}
+window.__ev={force:k=>{EVF=k},now:()=>evNow(),tick:()=>thorTickSec(),party:()=>EVS.party};
 
 /* ---------- left side round buttons (Units / Shop / Trading) + hide toggle ---------- */
 (function(){const st=document.createElement('style');st.textContent=`
