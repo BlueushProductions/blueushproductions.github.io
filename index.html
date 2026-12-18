@@ -1788,7 +1788,7 @@ function doAct(a){if(M.host)hostAct(M.me,a);else NET.sendAct(a)}
 /* ---- host simulation ---- */
 function spawnBall(type,hpm,d){if(M.night)type=({split:'ghost',mini:'speedy',heal:'red',rainbow:'shield'})[type]||type;if(type==='gold')pushFx({k:'goldin'});else if(BALLS[type]&&BALLS[type].boss)pushFx({k:'bossin',t:type});const b=BALLS[type],p=posAt(M.P,d);const hp=b.hp*hpm*(b.boss?.6:1);M.s.e.push({id:M.s.eid++,t:type,hp,max:hp,sh:(b.shield||0)*hpm,d,x:p.x,z:p.z,ang:p.ang,spd:b.spd*(.95+Math.random()*.1),slowT:0,slow:1,armor:(b.armor||0)*(1+(M.s.w-1)*.03),healT:1,kingT:4,hpm})}
 function hurt(e,dmg,pierce){if(e.dead)return;let d=pierce?dmg:Math.max(dmg*.25,dmg-e.armor);if(e.sh>0){const a=Math.min(e.sh,d);e.sh-=a;d-=a}e.hp-=d;e.fl=.08;
- if(e.hp<=0){e.dead=true;{const s=M.s,o=M.curOwner;if(o!=null){s.en=s.en||{};s.en[o]=Math.min(100,(s.en[o]||0)+(BALLS[e.t].boss?20:BALLS[e.t].golden?15:2))}}const b=BALLS[e.t],g=Math.round(b.gold*(1+M.s.w*.015));for(const p of M.s.pl)M.s.cash[p]=(M.s.cash[p]|0)+g;pushFx({k:'pop',x:e.x,z:e.z,col:b.rainbow?'#ffd23f':b.col,n:b.boss?40:10,g,t:e.t});
+ if(e.hp<=0){e.dead=true;{const s=M.s,o=M.curOwner;if(o!=null&&M.curUk==='thor'){s.thk=s.thk||{};s.thk[o]=(s.thk[o]|0)+1}if(o!=null){s.en=s.en||{};s.en[o]=Math.min(100,(s.en[o]||0)+(BALLS[e.t].boss?20:BALLS[e.t].golden?15:2))}}const b=BALLS[e.t],g=Math.round(b.gold*(1+M.s.w*.015));for(const p of M.s.pl)M.s.cash[p]=(M.s.cash[p]|0)+g;pushFx({k:'pop',x:e.x,z:e.z,col:b.rainbow?'#ffd23f':b.col,n:b.boss?40:10,g,t:e.t});
   if(b.split)for(let k=0;k<3;k++)spawnBall('mini',e.hpm,Math.max(0,e.d-k*.2));
   if(b.bomb){for(const u of M.s.u)if(Math.hypot(u.x-e.x,u.z-e.z)<1.6)u.stun=2;pushFx({k:'ring',x:e.x,z:e.z,r:1.6,col:'#ff8a00'})}
   if(b.boss)pushFx({k:'boss'})}}
@@ -1805,12 +1805,12 @@ function simStep(dt){const s=M.s;s.time+=dt;
  for(const u of s.u)u.bmul=1;for(const bu of s.u){const BU=UNITS[bu.k];if(BU.arch!=='buff'||bu.stun>0)continue;const bs=stats(bu);for(const u of s.u)if(u!==bu&&Math.hypot(u.x-bu.x,u.z-bu.z)<=bs.range)u.bmul=Math.min(2.5,u.bmul+bs.buff)}
  for(const u of s.u){u.recoil=Math.max(0,u.recoil-dt*6);if(u.stun>0){u.stun-=dt;continue}const ar=UNITS[u.k].arch;if(ar==='bank'||ar==='buff')continue;const st=stats(u),R=st.range;u.cd-=dt;const tg=pickT(u,R);
   if(tg)u.ang=Math.atan2(tg.x-u.x,tg.z-u.z);if(u.cd>0||!tg)continue;if(u.frenzy>0)u.frenzy-=1/st.rate;u.cd=1/st.rate/(u.frenzy>0?2.2:1);u.recoil=1;u.shots=(u.shots+1)%1000;fire(u,st,tg,R)}
- for(const p of M.hp){if(p.t<0){p.t+=dt;continue}p.t+=dt;if(p.t>=p.T){p.done=true;M.curOwner=p.o;if(p.k==='ban')explode(p.ex,p.ez,p.splash,p.dmg);else if(p.k==='met'){for(const e of M.s.e)if(!e.dead&&(e.x-p.ex)**2+(e.z-p.ez)**2<=p.splash*p.splash)hurt(e,p.dmg,true)}else if(p.k==='fire'){for(const e of s.e)if(!e.dead&&(e.x-p.ex)**2+(e.z-p.ez)**2<=p.splash*p.splash){hurt(e,p.dmg,false);e.burnT=3;e.burnD=Math.max(e.burnD||0,p.burn)}pushFx({k:'ring',x:p.ex,z:p.ez,r:p.splash,col:'#ff6a00'})}
+ for(const p of M.hp){if(p.t<0){p.t+=dt;continue}p.t+=dt;if(p.t>=p.T){p.done=true;M.curOwner=p.o;M.curUk=p.uk;if(p.k==='ban')explode(p.ex,p.ez,p.splash,p.dmg);else if(p.k==='met'){for(const e of M.s.e)if(!e.dead&&(e.x-p.ex)**2+(e.z-p.ez)**2<=p.splash*p.splash)hurt(e,p.dmg,true)}else if(p.k==='fire'){for(const e of s.e)if(!e.dead&&(e.x-p.ex)**2+(e.z-p.ez)**2<=p.splash*p.splash){hurt(e,p.dmg,false);e.burnT=3;e.burnD=Math.max(e.burnD||0,p.burn)}pushFx({k:'ring',x:p.ex,z:p.ez,r:p.splash,col:'#ff6a00'})}
   else if(p.k==='f'){for(const e of s.e)if(!e.dead&&(e.x-p.ex)**2+(e.z-p.ez)**2<=p.splash*p.splash){hurt(e,p.dmg,false);if(!BALLS[e.t].ghost){const sl=BALLS[e.t].boss?1-(1-p.slow)*.5:p.slow;if(e.slowT<=0||sl<e.slow)e.slow=sl;e.slowT=Math.max(e.slowT,p.sdur)}}pushFx({k:'ring',x:p.ex,z:p.ez,r:p.splash,col:'#bff3ff'})}
   else if(p.tg&&!p.tg.dead)hurt(p.tg,p.dmg,p.k==='l')}}
  M.hp=M.hp.filter(p=>!p.done);s.e=s.e.filter(e=>!e.dead);
 }
-function fire(u,st,tg){M.curOwner=u.o;const n0=M.hp.length;fire0(u,st,tg);for(let i=n0;i<M.hp.length;i++)M.hp[i].o=u.o;try{special(u,st,tg)}catch(e){window.__spErr=e.message}}
+function fire(u,st,tg){M.curOwner=u.o;M.curUk=u.k;const n0=M.hp.length;fire0(u,st,tg);for(let i=n0;i<M.hp.length;i++){M.hp[i].o=u.o;M.hp[i].uk=u.k}try{special(u,st,tg)}catch(e){window.__spErr=e.message}}
 function fire0(u,st,tg){const U=UNITS[u.k],bm=u.bmul||1,D=x=>x*bm;
  switch(U.arch){
   case'gun':case'rapid':{const ts=[tg];const n=st.multi||1;while(ts.length<n){const o=pickT(u,st.range,ts);if(!o)break;ts.push(o)}for(const e of ts)M.hp.push({k:'b',tg:e,dmg:D(st.dmg),t:0,T:U.arch==='rapid'?.15:.12});sfx('shot');break}
@@ -1832,9 +1832,9 @@ function startWave(){const s=M.s;if(s.w>=M.D.waves)return;
 function packState(){const s=M.s;const e=s.e.slice(0,90).map(e=>[e.id,BK.indexOf(e.t),Math.round(e.d*100),Math.round(Math.max(0,e.hp/e.max)*100),(e.slowT>0?1:0)|(e.sh>0?2:0)]);
  const u=s.u.map(u=>[u.id,UK.indexOf(u.k),Math.round(u.x*100),Math.round(u.z*100),u.l,s.pl.indexOf(u.o),u.shots,Math.round(u.ang*100),u.stun>0?1:0,u.mode,u.bmul>1?1:0,u.sh|0]);
  const fx=M.netfx.splice(0,12);
- return{w:s.w,L:s.L,st:s.st,tm:Math.ceil(s.tm),pl:s.pl,cash:s.cash,en:s.en||{},e,u,fx}}
+ return{w:s.w,L:s.L,st:s.st,tm:Math.ceil(s.tm),pl:s.pl,cash:s.cash,en:s.en||{},thk:s.thk||{},e,u,fx}}
 function unpack(d){const ee=d.e.map(a=>({id:a[0],t:BK[a[1]],d:a[2]/100,hpP:a[3]/100,slowT:a[4]&1?1:0,sh:a[4]&2?1:0}));for(const e of ee){const p=posAt(M.P,e.d);e.x=p.x;e.z=p.z;e.ang=p.ang}
- const uu=d.u.map(a=>({id:a[0],k:UK[a[1]],x:a[2]/100,z:a[3]/100,l:a[4],o:d.pl[a[5]],shots:a[6],ang:a[7]/100,stun:a[8]?1:0,mode:a[9],sh:a[11]|0}));return{w:d.w,L:d.L,st:d.st,tm:d.tm,pl:d.pl,cash:d.cash,en:d.en||{},e:ee,u:uu}}
+ const uu=d.u.map(a=>({id:a[0],k:UK[a[1]],x:a[2]/100,z:a[3]/100,l:a[4],o:d.pl[a[5]],shots:a[6],ang:a[7]/100,stun:a[8]?1:0,mode:a[9],sh:a[11]|0}));return{w:d.w,L:d.L,st:d.st,tm:d.tm,pl:d.pl,cash:d.cash,en:d.en||{},thk:d.thk||{},e:ee,u:uu}}
 const r2=v=>Math.round(v*100)/100;
 function pushFx(f){if(f.k==='shot')return;M.fx.push(f);if(M.host&&M.nroom){const c=Object.assign({},f);if(c.x!=null){c.x=r2(c.x);c.z=r2(c.z)}if(c.pts)c.pts=c.pts.map(p=>[r2(p[0]),r2(p[1])]);M.netfx.push(c);if(M.netfx.length>30)M.netfx.splice(0,M.netfx.length-30)}}
 
@@ -1858,7 +1858,7 @@ const PW={meteor:40,freeze:60,storm:80};
 function usePower(peer,a){const s=M.s;s.en=s.en||{};const c=PW[a.p];if(!c||(s.en[peer]||0)<c)return;s.en[peer]-=c;const w=Math.max(1,s.w);
  if(a.p==='meteor'){const x=+a.x||0,z=+a.z||0;M.hp.push({k:'met',ex:x,ez:z,dmg:80+w*15,splash:2.4,t:0,T:.75,o:peer});pushFx({k:'pw',p:'meteor',x,z})}
  else if(a.p==='freeze'){for(const e of s.e)if(!e.dead){e.slowT=Math.max(e.slowT,BALLS[e.t].boss?2:4);e.slow=.05}pushFx({k:'pw',p:'freeze'})}
- else if(a.p==='storm'){const ts=s.e.filter(e=>!e.dead).sort((a,b)=>b.hp-a.hp).slice(0,8);M.curOwner=peer;const pts=[];for(const e of ts){hurt(e,120+w*25,true);pts.push([e.x,e.z])}pushFx({k:'pw',p:'storm',pts})}}
+ else if(a.p==='storm'){const ts=s.e.filter(e=>!e.dead).sort((a,b)=>b.hp-a.hp).slice(0,8);M.curOwner=peer;M.curUk=null;const pts=[];for(const e of ts){hurt(e,120+w*25,true);pts.push([e.x,e.z])}pushFx({k:'pw',p:'storm',pts})}}
 
 /* ---------- match view, HUD, input ---------- */
 const MODES=['First','Last','Strongest','Closest'];
@@ -2856,7 +2856,7 @@ function skinFor(look){if(look&&look.sk==='thorking')return'thorking';const e=ev
 {const _af=avatarFor;avatarFor=function(peer,parent,look){
  const ev=evNow(),npcThor=!look&&ev==='thor';const lk=npcThor?{c:'#3d4f66',h:'none',p:'#4a3322'}:look;
  const a=_af(peer,parent,lk&&skinFor(lk)?Object.assign({},lk,{h:'none'}):lk);const s=skinFor(lk);
- if(s==='thor'||s==='thorking'){a.th=thorDress(a.b,s==='thorking');const dg=new TH.Group();dg.position.set(.62,0,-.1);a.g.add(dg);a.dog=thorDog(dg);a.dog.g.scale.setScalar(1.05)}
+ if(s==='thor'||s==='thorking'){a.th=thorDress(a.b,s==='thorking')}
  a.skin=s;return a}}
 {const _aa=animAvatar;animAvatar=function(a,dt,tx,ty,tz,tyaw,force,air,emote){const px=a.x,pz=a.z;_aa(a,dt,tx,ty,tz,tyaw,force,air,emote);
  if(!a.th)return;const rt=performance.now()/1000,mv=Math.hypot(a.x-px,a.z-pz)>.002;
@@ -2876,7 +2876,7 @@ function skinFor(look){if(look&&look.sk==='thorking')return'thorking';const e=ev
 /* ---------- THUNDER HAMMER power button: only if you have Thor the Great on the map (40 s cooldown) ---------- */
 const THP={cd:40,until:0};
 function thorPower(peer){const s=M.s;if(!s||s.st==='win'||s.st==='lose')return;s.thcd=s.thcd||{};const now=Date.now();if((s.thcd[peer]||0)>now)return;
- const mine=s.u.filter(u=>u.k==='thor'&&u.o===peer);if(!mine.length)return;s.thcd[peer]=now+THP.cd*1000;M.curOwner=peer;
+ const mine=s.u.filter(u=>u.k==='thor'&&u.o===peer);if(!mine.length)return;s.thcd[peer]=now+THP.cd*1000;M.curOwner=peer;M.curUk='thor';
  for(const u of mine){const st=UNITS.thor.lv[u.l],R=(st.range||4)*1.9,bm=u.bmul||1,pts=[];
   const ts=s.e.filter(e=>!e.dead&&(e.x-u.x)**2+(e.z-u.z)**2<=R*R).sort((a,b)=>b.hp-a.hp).slice(0,10);
   for(const e of ts){hurt(e,st.dmg*3.2*bm,true);e.slowT=Math.max(e.slowT,BALLS[e.t].boss?1:2.2);e.slow=.15;pts.push([e.x,e.z])}
@@ -2989,6 +2989,162 @@ function partyTick(dt,rt){const P=EVS.party;if(!P)return;P.t+=dt;
 {const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{if(evNow()==='thor'){if(!EVS.party)partyBuild();partyTick(dt,rt)}else if(EVS.party)partyKill()}catch(e){}}}
 window.__ev={force:k=>{EVF=k},now:()=>evNow(),tick:()=>thorTickSec(),party:()=>EVS.party};
 
+/* =========== THOR DAY extras: Storm Giant boss, catch Thor the dog, Thor kills leaderboard,
+   midnight Thunder Chest, photo stage + photo booth (first & last hour) =========== */
+const TDX={lastThk:0,dog:null,board:null,stage:null,boothNear:false};
+const thorOn=()=>evNow()==='thor';
+const thorReal=()=>thorOn()&&!EVS.prev;
+const TES=()=>window.__LANG==='es';
+
+/* ---------------- STORM GIANT (ultra mega hard) ---------------- */
+BALLS.storm={name:'⚡ STORM GIANT',hp:26000,spd:.3,gold:3000,r:.8,col:'#4a6bd8',armor:18,lives:999,boss:1,storm:1};if(!BK.includes('storm'))BK.push('storm');
+{const _mm=monsterModel;monsterModel=function(type,parent){if(type!=='storm')return _mm(type,parent);
+ const o=_mm('king',parent);const sm=new TH.MeshStandardMaterial({color:C(0x2b3a66),roughness:.35,metalness:.4,emissive:C(0x0a1a55),emissiveIntensity:.5});
+ o.g.traverse(x=>{if(x.isMesh&&x.material&&!x.material.isMeshBasicMaterial)x.material=sm});o.body.scale.setScalar(1.55);
+ const ex=new TH.Group();o.body.add(ex);o.extra.storm=ex;const gl=new TH.MeshBasicMaterial({color:0x8fd8ff});
+ m(ex,GB,sm,0,1.22,0,.46,.52,.28);[-1,1].forEach(q=>{m(ex,GS,sm,q*.27,1.46,0,.15,.13,.15);m(ex,GB,gl,q*.12,1.3,.145,.04,.22,.01,0,0,q*.5,1)});m(ex,GB,gl,0,1.12,.145,.18,.035,.01,0,0,0,1);
+ o.arms.forEach(A=>{m(A,GC,sm,0,-.22,0,.085,.46,.085);m(A,GS,sm,0,-.5,0,.11,.1,.11)});o.legs.forEach(L=>m(L,GC,sm,0,-.22,0,.08,.44,.08));
+ [-1,1].forEach(s=>m(ex,GS,gl,s*.07,1.63,.12,.035,.03,.02,0,0,0,1));
+ const cloud=new TH.Group();cloud.position.y=1.95;ex.add(cloud);o.extra.cloud=cloud;const cm=mat(0x5a6278,{roughness:1});
+ for(let i=0;i<9;i++){const a=i/9*PI*2;m(cloud,GS,cm,Math.cos(a)*.3,Math.sin(i*1.7)*.05,Math.sin(a)*.3,.13,.09,.13,0,0,0,1)}
+ const crown=new TH.Group();crown.position.y=1.78;ex.add(crown);for(let i=0;i<6;i++){const a=i/6*PI*2;m(crown,GCo,gl,Math.cos(a)*.17,.06,Math.sin(a)*.17,.03,.12,.03,0,0,0,1)}
+ const ring=m(ex,GTt,gl,0,.9,0,.55,.55,.5,PI/2,0,0,1);o.extra.sring=ring;
+ o.extra.zaps=[];for(let i=0;i<5;i++){const z=m(ex,GB,gl,0,0,0,.02,.25,.02,0,0,0,1);z.visible=false;o.extra.zaps.push(z)}
+ o.type='king';o.storm=1;return o}}
+{const _am=animMonster;animMonster=function(o,rt,seed,spd){_am(o,rt,seed,spd);if(!o.storm)return;const X=o.extra;
+ X.cloud.rotation.y=rt*.8;X.sring.rotation.z=rt*3;X.sring.scale.setScalar(1+Math.sin(rt*9)*.08);
+ X.zaps.forEach((z,i)=>{z.visible=Math.random()<.25;if(z.visible){const a=Math.random()*PI*2,r=.25+Math.random()*.3;z.position.set(Math.cos(a)*r,.4+Math.random()*1.4,Math.sin(a)*r);z.rotation.set(Math.random()*3,0,Math.random()*3)}})}}
+// spawn on the final wave of every match on Thor Day (endless: every 10 waves)
+{const _sw=startWave;startWave=function(){_sw();try{const s=M.s;if(!thorOn()||M.vs)return;const fin=M.diff==='endless'?s.w%10===0:s.w===M.D.waves;
+ if(fin)s.spawns.push([s.time+6,'storm',hpMul(s.w)])}catch(e){}}}
+// abilities (host): lightning stuns units, regenerates, storm shield, rage, immune to slow
+{const _ss=simStep;simStep=function(dt){_ss(dt);const s=M&&M.s;if(!s||!s.e)return;
+ for(const e of s.e){if(e.dead||e.t!=='storm')continue;const b=BALLS.storm;e.slowT=0;e.slow=1;
+  e.hp=Math.min(e.max,e.hp+e.max*.006*dt);
+  if(!e.rage&&e.hp<e.max*.35){e.rage=1;e.spd*=1.7;pushFx({k:'sgr',x:e.x,z:e.z})}
+  e.stT=(e.stT==null?3:e.stT)-dt;if(e.stT<=0){e.stT=e.rage?2.2:3.4;const us=s.u.filter(u=>(u.x-e.x)**2+(u.z-e.z)**2<=7.5*7.5).sort(()=>Math.random()-.5).slice(0,e.rage?5:3);
+   for(const u of us)u.stun=Math.max(u.stun,e.rage?3.5:2.6);pushFx({k:'sbolt',x:e.x,z:e.z,pts:us.map(u=>[u.x,u.z])})}
+  e.shT=(e.shT==null?9:e.shT)-dt;if(e.shT<=0){e.shT=14;e.sh=(e.sh||0)+e.max*.18;pushFx({k:'sshield',x:e.x,z:e.z})}}}}
+{const _f2=fx2;fx2=function(f){try{
+ if(f.k==='sbolt'){(f.pts||[]).forEach((p,i)=>setTimeout(()=>{if(!M||!M.V)return;skyBolt(p[0],p[1],'#8fd8ff');jring(p[0],p[1],.7,'#ffffff',.3);jsph(p[0],.4,p[1],.3,'#8fd8ff',.25,3)},i*90));jring(f.x,f.z,2.2,'#8fd8ff',.5);shake(.25);try{sfx('boom')}catch(e){}return true}
+ if(f.k==='sshield'){jring(f.x,f.z,1.4,'#8fd8ff',.8);jsph(f.x,.9,f.z,1.3,'#8fd8ff',.6,1.2);bigTxt(TES()?'🛡️ ESCUDO DE TORMENTA':'🛡️ STORM SHIELD',f.x,f.z,'#8fd8ff');return true}
+ if(f.k==='sgr'){bigTxt(TES()?'😡 ¡EL GIGANTE SE ENFADA!':'😡 STORM GIANT IS ANGRY!',f.x,f.z,'#ff3b6b');shake(.6);for(let i=0;i<6;i++)setTimeout(()=>{if(M&&M.V)skyBolt(f.x+(Math.random()-.5)*4,f.z+(Math.random()-.5)*4,'#ff3b6b')},i*120);return true}
+ if(f.k==='bossin'&&f.t==='storm'){streakShow(TES()?'⚡ ¡LLEGA EL GIGANTE DE LA TORMENTA! ⚡':'⚡ THE STORM GIANT IS COMING! ⚡','#8fd8ff');shake(.7);for(let i=0;i<8;i++)setTimeout(()=>{if(M&&M.V&&M.P){const p=posAt(M.P,Math.random()*M.P.total);skyBolt(p.x,p.z,'#8fd8ff')}},i*150);try{sfx('boom')}catch(e){}return true}
+ if(f.k==='pop'&&f.t==='storm'&&PROF){PROF.coins+=750;PROF.ev=PROF.ev||{};PROF.ev.storm=(PROF.ev.storm|0)+1;try{saveProfile()}catch(e){}
+  setTimeout(()=>thorCelebrate(TES()?'¡GIGANTE DERROTADO!':'STORM GIANT DEFEATED!','⚡💀⚡',TES()?'¡Habéis vencido al jefe más difícil del juego! +750 🪙':'You beat the hardest boss in the game! +750 🪙'),600)}
+ }catch(e){}return _f2(f)}}
+
+/* ---------------- Thor kills (for the Thor Day leaderboard) ---------------- */
+setInterval(()=>{try{if(!M||!M.s||MODE!=='match'){TDX.lastThk=0;return}const st=M.host?M.s:(typeof curState==='function'?curState():M.s);const k=((st&&st.thk)||{})[M.me]|0;
+ if(k>TDX.lastThk){const d=k-TDX.lastThk;TDX.lastThk=k;if(thorReal()&&PROF){PROF.ev=PROF.ev||{};PROF.ev.thorKills=(PROF.ev.thorKills|0)+d;TDX.dirty=1}}else if(k<TDX.lastThk)TDX.lastThk=k}catch(e){}},1000);
+async function tdSubmit(){if(!TDX.dirty||!thorReal()||!window.__AUTH)return;const A=__AUTH;if(!A.s||!A.s.user)return;TDX.dirty=0;
+ try{await A.ensure();await A.api('/rest/v1/thor_kills',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:A.s.user.id,username:(A.s.username||PROF.name||'Player').slice(0,20),kills:Math.min(1e6,PROF.ev.thorKills|0),updated_at:new Date().toISOString()})})}catch(e){TDX.dirty=1}}
+setInterval(tdSubmit,30000);
+async function tdTop(){try{const r=await fetch('https://nqiprqibjsdtjqlzplma.supabase.co/rest/v1/thor_kills?select=username,kills&order=kills.desc&limit=10',{headers:{apikey:'sb_publishable_kmHO88hoVf5hw7tFi6kUEQ_RQfeq091'}});if(r.ok)return await r.json()}catch(e){}
+ return PROF&&PROF.ev&&PROF.ev.thorKills?[{username:PROF.name||'You',kills:PROF.ev.thorKills}]:[]}
+
+/* ---------------- lobby: photo stage + leaderboard + Thor the dog ---------------- */
+const STAGE={x:-4,z:-20};
+function tdBuild(){const S=LOBBY.scene;if(!S||TDX.stage)return;const G=new TH.Group();G.position.set(STAGE.x,0,STAGE.z);S.add(G);TDX.stage=G;
+ // stage
+ m(G,GB,mat(0x1b2340,{roughness:.6}),0,.2,0,8,.4,5);m(G,GB,mat(0x8fd8ff,{emissive:0x8fd8ff,emissiveIntensity:.8}),0,.41,2.45,8,.04,.08,0,0,0,1);
+ for(const s of [-1,1])m(G,GB,mat(0x2a3f7a),s*3.8,2.6,-2.2,.3,5.2,.3);
+ // storm backdrop
+ const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,512);gr.addColorStop(0,'#0b1030');gr.addColorStop(1,'#2a3f7a');x.fillStyle=gr;x.fillRect(0,0,1024,512);
+ for(let i=0;i<40;i++){x.fillStyle=`rgba(200,220,255,${Math.random()*.12})`;x.beginPath();x.arc(Math.random()*1024,Math.random()*260,40+Math.random()*90,0,7);x.fill()}
+ x.strokeStyle='#d8f6ff';x.lineWidth=7;x.shadowColor='#8fd8ff';x.shadowBlur=24;for(const bx of [150,860]){x.beginPath();let px=bx,py=0;x.moveTo(px,py);while(py<512){px+=(Math.random()-.5)*70;py+=40;x.lineTo(px,py)}x.stroke()}
+ x.shadowBlur=0;x.font='900 92px system-ui,Arial';x.textAlign='center';x.fillStyle='#ffd23f';x.strokeStyle='#000';x.lineWidth=10;x.strokeText('⚡ THOR DAY 2026 ⚡',512,420);x.fillText('⚡ THOR DAY 2026 ⚡',512,420);
+ const bd=new TH.Mesh(new TH.PlaneGeometry(7.4,3.7),new TH.MeshBasicMaterial({map:new TH.CanvasTexture(c)}));bd.position.set(0,3.1,-2.25);G.add(bd);
+ // giant Thor statue + dog statue
+ const st=new TH.Group();st.position.set(-1.5,.4,-1.3);G.add(st);const B=BOY.buildBoy(st,4.4,THOR_BOY);thorDress(B,false);BOY.pose(B,[-2.6,-.2,-.4],[-.2,.2,-.2]);TDX.statueB=B;
+ const dg=new TH.Group();dg.position.set(1.9,.4,-.7);dg.scale.setScalar(3.2);G.add(dg);TDX.statueDog=thorDog(dg);
+ TDX.sparks=[];for(let i=0;i<10;i++){const sp=m(G,GO,glowMat(i%2?0xffd23f:0x8fd8ff,2),0,0,0,.06,.1,.06,0,0,0,1);sp.userData.ph=i*.7;TDX.sparks.push(sp)}
+ // camera pad
+ const pad=new TH.Group();pad.position.set(0,0,4.2);G.add(pad);m(pad,GC,mat(0xffd23f,{emissive:0x6a5000,emissiveIntensity:.4}),0,.04,0,.75,.06,.75);
+ const pc=document.createElement('canvas');pc.width=pc.height=128;const px=pc.getContext('2d');px.font='96px system-ui';px.textAlign='center';px.textBaseline='middle';px.fillText('📸',64,70);
+ const ps=new TH.Sprite(new TH.SpriteMaterial({map:new TH.CanvasTexture(pc),depthWrite:false}));ps.scale.set(.8,.8,1);ps.position.y=1;pad.add(ps);TDX.padSprite=ps;
+ COLL.push({x:STAGE.x,z:STAGE.z-1,w:8,d:3,h:.4});
+ // leaderboard board
+ const bc=document.createElement('canvas');bc.width=512;bc.height=640;const bt=new TH.CanvasTexture(bc);TDX.board={c:bc,t:bt,last:0};
+ const bm=new TH.Mesh(new TH.PlaneGeometry(2.6,3.25),new TH.MeshBasicMaterial({map:bt}));bm.position.set(5.6,2.1,.4);bm.rotation.y=-.5;G.add(bm);m(G,GB,mat(0x2a3f7a),5.6+.02,2.1,.38,2.8,3.45,.08,0,-.5,0);
+ m(G,GC,mat(0x555c6e),5.6,.25,.4,.08,.5,.08);
+ G.visible=false}
+function tdBoardDraw(rows){const b=TDX.board;if(!b)return;const x=b.c.getContext('2d');x.fillStyle='#0b1030';x.fillRect(0,0,512,640);x.strokeStyle='#8fd8ff';x.lineWidth=10;x.strokeRect(5,5,502,630);
+ x.textAlign='center';x.fillStyle='#ffd23f';x.font='900 40px system-ui,Arial';x.fillText('⚡ THOR KILLS ⚡',256,62);x.fillStyle='#bcd6ff';x.font='700 22px system-ui';x.fillText(TES()?'Monstruos derrotados por Thor · solo hoy':'Monsters beaten by Thor · today only',256,94);
+ x.textAlign='left';rows.slice(0,10).forEach((r,i)=>{const y=150+i*48;x.fillStyle=i<3?['#ffd23f','#d8d8e0','#e09a5a'][i]:'#ffffff';x.font='900 28px system-ui';x.fillText((i+1)+'. '+String(r.username).slice(0,14),30,y);x.textAlign='right';x.fillText(String(r.kills),482,y);x.textAlign='left'});
+ if(!rows.length){x.textAlign='center';x.fillStyle='#fff';x.font='700 26px system-ui';x.fillText(TES()?'¡Sé el primero!':'Be the first!',256,320)}b.t.needsUpdate=true}
+/* Thor the dog runs around the lobby — catch him! */
+function dogSpot(){for(let k=0;k<40;k++){const a=Math.random()*PI*2,r=4+Math.random()*24,x=Math.cos(a)*r,z=Math.sin(a)*r;if(x>21&&x<60&&Math.abs(z)<16.5)continue;if(Math.hypot(x,z)<3.2)continue;
+  let bad=false;for(const c of COLL){if(c.r!=null){if(Math.hypot(c.x-x,c.z-z)<c.r+.8){bad=true;break}}else if(Math.abs(c.x-x)<c.w/2+.8&&Math.abs(c.z-z)<c.d/2+.8){bad=true;break}}if(!bad)return[x,z]}return[6,6]}
+function dogBuild(){const S=LOBBY.scene;if(!S||TDX.dog)return;const g=new TH.Group();S.add(g);const d=thorDog(g);g.scale.setScalar(1.6);const[x,z]=dogSpot();
+ TDX.dog={g,d,x,z,tx:x,tz:z,wait:0,run:0,yaw:0};g.position.set(x,0,z)}
+function dogTick(dt,rt){const D=TDX.dog;if(!D)return;const dx=PL.x-D.x,dz=PL.z-D.z,dist=Math.hypot(dx,dz);let sp=0;
+ if(dist<1.25&&MODE==='lobby'&&!ANON.open){dogCaught();return}
+ if(dist<5){// run away from the player!
+  const a=Math.atan2(-dx,-dz);D.tx=D.x+Math.sin(a)*4;D.tz=D.z+Math.cos(a)*4;sp=5.4}
+ else{D.wait-=dt;if(D.wait<=0&&Math.hypot(D.tx-D.x,D.tz-D.z)<.3){D.wait=1+Math.random()*3;const a=Math.random()*PI*2,r=2+Math.random()*4;D.tx=D.x+Math.cos(a)*r;D.tz=D.z+Math.sin(a)*r}sp=Math.hypot(D.tx-D.x,D.tz-D.z)>.3?2.2:0}
+ if(sp>0){const a=Math.atan2(D.tx-D.x,D.tz-D.z);let nx=D.x+Math.sin(a)*sp*dt,nz=D.z+Math.cos(a)*sp*dt;
+  const ok=(x,z)=>{if(Math.hypot(x,z)>31)return false;if(x>21&&x<60&&Math.abs(z)<16.5)return false;for(const c of COLL){if(c.r!=null){if(Math.hypot(c.x-x,c.z-z)<c.r+.35)return false}else if(Math.abs(c.x-x)<c.w/2+.35&&Math.abs(c.z-z)<c.d/2+.35)return false}return true};
+  if(ok(nx,nz)){D.x=nx;D.z=nz}else{const a2=a+(Math.random()<.5?1.6:-1.6);D.tx=D.x+Math.sin(a2)*3;D.tz=D.z+Math.cos(a2)*3}
+  D.yaw+=((a-D.yaw+PI*3)%(PI*2)-PI)*Math.min(1,dt*10)}
+ D.g.position.set(D.x,0,D.z);D.g.rotation.y=D.yaw;animDog(D.d,dt,rt,sp>0,dist<5);
+ tagAt('thordog',(TES()?'🐕 ¡Thor! ¡Atrápalo!':'🐕 Thor! Catch him!'),D.x,1.25,D.z,'#ffd23f')}
+function dogCaught(){const D=TDX.dog;PROF.ev=PROF.ev||{};const n=PROF.ev.dogs=(PROF.ev.dogs|0)+1;const coins=n%5===0?150:40;PROF.coins+=coins;try{saveProfile()}catch(e){}
+ try{sfx('coin');floatTxt('🐕 +'+coins+' 🪙',D.x,1.6,D.z,'#ffd23f')}catch(e){}
+ try{toast((TES()?'🐕 ¡Has atrapado a Thor! ':'🐕 You caught Thor! ')+'+'+coins+' 🪙 · '+(TES()?'Total: ':'Caught: ')+n+(n%5===0?(TES()?' · ¡BONUS!':' · BONUS!'):''),2.4)}catch(e){}
+ const[x,z]=dogSpot();D.x=D.tx=x;D.z=D.tz=z;D.wait=2}
+
+/* ---------------- photo booth (first & last hour of Thor Day) ---------------- */
+function boothOpen(){if(EVS.prev)return true;if(!thorOn())return false;const E=EVTS[0],t=Date.now();return t<E.s+3600e3||t>E.e-3600e3}
+(function(){const st=document.createElement('style');st.textContent=`
+#tdBooth{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:40;display:none;padding:12px 22px;border:0;border-radius:16px;background:#ffd23f;color:#1a1a1a;font:900 17px system-ui,Arial;box-shadow:0 6px 0 #a07a00;cursor:pointer}
+#tdPhoto{position:fixed;inset:0;z-index:265;display:none;align-items:center;justify-content:center;background:#000d;flex-direction:column;gap:10px;font-family:system-ui,Arial;color:#fff}
+#tdPhoto img{max-width:92vw;max-height:66vh;border:8px solid #fff;border-radius:8px;box-shadow:0 0 40px #8fd8ff;background:#fff}
+#tdPhoto .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#tdPhoto button{padding:9px 14px;border:0;border-radius:12px;font:900 15px system-ui;cursor:pointer;background:#2a3f7a;color:#fff}#tdPhoto button.on{background:#ffd23f;color:#111}`;document.head.appendChild(st);
+ const b=document.createElement('button');b.id='tdBooth';document.body.appendChild(b);b.onclick=()=>{if(boothOpen())takePhoto('game');else toast(TES()?'📸 El fotomatón abre de 7:00 a 8:00 y de 23:00 a 24:00':'📸 Photo booth opens 7:00–8:00 and 23:00–24:00',2.6)};
+ const p=document.createElement('div');p.id='tdPhoto';document.body.appendChild(p)})();
+function takePhoto(style){const G=TDX.stage;if(!G)return;const cv=R3.domElement;const W=1024,H=768;const cam=new TH.PerspectiveCamera(50,W/H,.1,200);
+ const wx=STAGE.x,wz=STAGE.z;cam.position.set(wx,2.3,wz+9.2);cam.lookAt(wx,1.9,wz-.5);
+ const av=PL.avL;const vis=av&&av.g.visible;let ox,oz,oy,ory;if(av){ox=av.g.position.x;oz=av.g.position.z;oy=av.g.position.y;ory=av.g.rotation.y;av.g.visible=true;av.g.position.set(wx+.2,.4,wz+1.2);av.g.rotation.y=0}
+ const old=[R3.getSize(new TH.Vector2()),R3.getPixelRatio()];R3.setPixelRatio(1);R3.setSize(W,H,false);R3.render(LOBBY.scene,cam);
+ const src=document.createElement('canvas');src.width=W;src.height=H;src.getContext('2d').drawImage(cv,0,0,W,H);
+ R3.setPixelRatio(old[1]);R3.setSize(old[0].x,old[0].y,false);if(av){av.g.position.set(ox,oy,oz);av.g.rotation.y=ory;av.g.visible=vis}
+ TDX.src=src;showPhoto(style)}
+function stylize(src,style){const W=src.width,H=src.height,o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');
+ if(style==='pixel'){const s=document.createElement('canvas');s.width=W/8;s.height=H/8;const sx=s.getContext('2d');sx.drawImage(src,0,0,s.width,s.height);const d=sx.getImageData(0,0,s.width,s.height);for(let i=0;i<d.data.length;i+=4)for(let k=0;k<3;k++)d.data[i+k]=Math.round(d.data[i+k]/48)*48;sx.putImageData(d,0,0);x.imageSmoothingEnabled=false;x.drawImage(s,0,0,W,H)}
+ else if(style==='brick'){const n=24,s=document.createElement('canvas');s.width=W/n;s.height=H/n;const sx=s.getContext('2d');sx.drawImage(src,0,0,s.width,s.height);const d=sx.getImageData(0,0,s.width,s.height).data;
+  for(let j=0;j<s.height;j++)for(let i=0;i<s.width;i++){const k=(j*s.width+i)*4,r=d[k],g=d[k+1],b=d[k+2];x.fillStyle=`rgb(${r},${g},${b})`;x.fillRect(i*n,j*n,n,n);x.fillStyle='rgba(0,0,0,.25)';x.fillRect(i*n,j*n+n-3,n,3);x.fillRect(i*n+n-3,j*n,3,n);
+   x.beginPath();x.arc(i*n+n/2,j*n+n/2,n*.3,0,7);x.fillStyle=`rgb(${Math.min(255,r+30)},${Math.min(255,g+30)},${Math.min(255,b+30)})`;x.fill();x.strokeStyle='rgba(0,0,0,.3)';x.lineWidth=2;x.stroke()}}
+ else if(style==='backrooms'){x.drawImage(src,0,0);const d=x.getImageData(0,0,W,H);for(let i=0;i<d.data.length;i+=4){const l=(d.data[i]*.3+d.data[i+1]*.59+d.data[i+2]*.11);d.data[i]=Math.min(255,l*1.05+40);d.data[i+1]=Math.min(255,l*.98+32);d.data[i+2]=Math.max(0,l*.55);const nn=(Math.random()-.5)*38;d.data[i]+=nn;d.data[i+1]+=nn;d.data[i+2]+=nn}x.putImageData(d,0,0);
+  const vg=x.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(20,16,0,.75)');x.fillStyle=vg;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,255,230,.9)';for(let i=0;i<4;i++)x.fillRect(80+i*240,10,150,14);x.font='700 30px monospace';x.fillStyle='#fff8c0';x.fillText('LEVEL 0 · '+new Date().toLocaleTimeString(),24,H-28)}
+ else x.drawImage(src,0,0);
+ // frame caption
+ x.fillStyle='rgba(11,16,48,.85)';x.fillRect(0,H-70,W,70);x.font='900 34px system-ui,Arial';x.textAlign='center';x.fillStyle='#ffd23f';x.fillText('⚡ THOR DAY 2026 · '+((PROF&&PROF.name)||'Player')+' ⚡',W/2,H-24);x.textAlign='left';return o}
+function showPhoto(style){const p=$('tdPhoto');const out=stylize(TDX.src,style);const url=out.toDataURL('image/jpeg',.9);
+ const L=[['game',TES()?'🎮 Juego':'🎮 Game'],['pixel','👾 Pixel'],['brick',TES()?'🧱 Bloques':'🧱 Bricks'],['backrooms','🟨 Backrooms']];
+ p.innerHTML=`<div style="font:900 22px system-ui">📸 ${TES()?'¡Tu foto del Día de Thor!':'Your Thor Day photo!'}</div><img src="${url}"><div class="row">${L.map(([k,t])=>`<button data-s="${k}" class="${k===style?'on':''}">${t}</button>`).join('')}</div>
+ <div style="font-size:13px;opacity:.85">${TES()?'Mantén pulsada la foto para guardarla':'Press and hold the photo to save it'}</div><div class="row"><button data-again>🔄 ${TES()?'Otra':'Again'}</button><button data-x>✕ ${TES()?'Cerrar':'Close'}</button></div>`;
+ p.style.display='flex';p.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>showPhoto(b.dataset.s));p.querySelector('[data-x]').onclick=()=>{p.style.display='none'};p.querySelector('[data-again]').onclick=()=>{p.style.display='none';takePhoto(style)};
+ ['touchstart','pointerdown','mousedown','keydown'].forEach(t=>p.addEventListener(t,e=>e.stopPropagation(),{passive:true}))}
+
+/* ---------------- midnight Thunder Chest ---------------- */
+setInterval(()=>{try{if(!PROF)return;PROF.ev=PROF.ev||{};const E=EVTS[0],t=Date.now();
+ if(thorReal()&&t>E.e-600e3&&!document.hidden&&!PROF.ev.chestOK){PROF.ev.chestOK=1;saveProfile();toast(TES()?'🎁 ¡Quédate hasta las 24:00 para el Cofre del Trueno!':'🎁 You will get the Thunder Chest at midnight!',3)}
+ if(PROF.ev.chestOK&&!PROF.ev.chestGot&&t>=E.e){PROF.ev.chestGot=1;PROF.coins+=1500;PROF.freeRolls=(PROF.freeRolls|0)+2;saveProfile();
+  thorCelebrate(TES()?'¡COFRE DEL TRUENO!':'THUNDER CHEST!','🎁⚡',TES()?'¡Estuviste al final del Día de Thor! +1500 🪙 y 2 tiradas gratis 🎲':'You were there at the end of Thor Day! +1500 🪙 and 2 free rolls 🎲')}}catch(e){}},2000);
+
+/* ---------------- hook into the lobby ---------------- */
+{const _lx=lobbyExtrasTick;lobbyExtrasTick=function(dt,rt){_lx(dt,rt);try{const on=thorOn();
+ if(on){tdBuild();dogBuild();TDX.stage.visible=true;TDX.dog.g.visible=true;dogTick(dt,rt);
+  TDX.sparks.forEach((sp,i)=>{const ph=rt*1.5+sp.userData.ph;sp.position.set(Math.cos(ph)*3.2,1+((rt*.5+i*.1)%1)*4,-1+Math.sin(ph)*.8)});TDX.statueB.armR.sh.rotation.x=-2.6+Math.sin(rt*2)*.1;animDog(TDX.statueDog,dt,rt,false,true);TDX.padSprite.position.y=1+Math.sin(rt*2)*.1;
+  const b=TDX.board;if(b&&rt-b.last>30){b.last=rt;tdTop().then(tdBoardDraw)}
+  const near=Math.hypot(PL.x-STAGE.x,PL.z-(STAGE.z+4.2))<1.1;if(near!==TDX.boothNear){TDX.boothNear=near;const bt=$('tdBooth');bt.style.display=near?'block':'none';bt.textContent=boothOpen()?(TES()?'📸 Hacer foto con Thor':'📸 Take a photo with Thor'):(TES()?'📸 Abre 7:00–8:00 y 23:00–24:00':'📸 Opens 7:00–8:00 & 23:00–24:00')}}
+ else{if(TDX.stage)TDX.stage.visible=false;if(TDX.dog)TDX.dog.g.visible=false;if(TDX.boothNear){TDX.boothNear=false;$('tdBooth').style.display='none'}}}catch(e){}}}
+window.__td={dog:()=>TDX.dog,stage:()=>TDX.stage,photo:s=>takePhoto(s||'game'),boothOpen};
+
+setInterval(()=>{try{if(MODE!=='lobby'&&TDX.boothNear){TDX.boothNear=false;$('tdBooth').style.display='none'}}catch(e){}},300);
+
 /* ===== The Great Museum: a huge Greek temple with rarity sections ===== */
 buildMuseum=function(S){
  const X0=40;const ext=new TH.Group();S.add(ext);MUSEUM.ext=ext;
@@ -3080,6 +3236,8 @@ buildMuseum=function(S){
  // keep match HUD / Thunder button from covering the top-right buttons
  setInterval(()=>{try{const tr=$('tr').getBoundingClientRect(),mt=$('mtop');if(mt&&mt.style.display!=='none'){mt.style.top='10px';const r=mt.getBoundingClientRect();if(r.right>tr.left-6&&r.left<tr.right&&r.top<tr.bottom)mt.style.top=(tr.bottom+6)+'px'}
   const th=$('thBtn');if(th){let top=Math.max(62,tr.bottom+8);if(mt&&mt.style.display!=='none'){const r=mt.getBoundingClientRect();if(r.right>innerWidth-96)top=Math.max(top,r.bottom+8)}th.style.top=top+'px'}}catch(e){}},300)})();
+setInterval(()=>{try{const mt=$('mtop'),ab=$('abBar'),tb=$('thorBar');let base=60;if(mt&&mt.style.display!=='none'&&getComputedStyle(mt).display!=='none')base=Math.max(60,mt.getBoundingClientRect().bottom+6);
+ if(ab)ab.style.top=base+'px';let t2=base;if(ab&&ab.style.display==='block')t2=base+ab.getBoundingClientRect().height+6;if(tb)tb.style.top=t2+'px'}catch(e){}},250);
 
 /* ===== ADMIN ABUSE: admin starts it, EVERY player everywhere gets the siren + message + Admin Abuse song, 2x coins =====
    GitHub version: shared through Supabase (admin_events table, started by a secure server function that checks the admin code).
@@ -3115,8 +3273,8 @@ function abSet(ev){const was=abActive();ABU.ev=ev;const now=abActive();
   abSong()}
  else if(was||ABU.songSet){if(ABU.songSet){ABU.songSet=false;if(SONG==='abuse'||SONG==='thunder')SONG=evNow()==='thor'?'thunder':(ABU.prevSong&&ABU.prevSong!=='abuse'&&ABU.prevSong!=='thunder'?ABU.prevSong:'rush');try{if(TRK.playing)trkStop();MUS.cur=null}catch(x){}}$('abWin').style.display='none'}}
 setInterval(()=>{try{const sb=$('bSong'),T=TRACKS[SONG];if(sb&&T&&sb.textContent!=='🎵 '+T.short)sb.textContent='🎵 '+T.short}catch(x){}const on=abActive();$('abGlow').style.display=on?'block':'none';const b=$('abBar');
- if(on){abMaybeShow();abSong();b.style.display='block';b.textContent=`🚨 ADMIN ABUSE 🚨 · 💰 2x ${ABES()?'MONEDAS':'COINS'} · ⏱ ${fmtMS(abLeft()/1000)}`;try{$('thorBar').style.top='100px'}catch(x){}}
- else{b.style.display='none';try{$('thorBar').style.top='60px'}catch(x){}if(ABU.songSet)abSet(ABU.ev)}},500);
+ if(on){abMaybeShow();abSong();b.style.display='block';b.textContent=`🚨 ADMIN ABUSE 🚨 · 💰 2x ${ABES()?'MONEDAS':'COINS'} · ⏱ ${fmtMS(abLeft()/1000)}`;}
+ else{b.style.display='none';if(ABU.songSet)abSet(ABU.ev)}},500);
 /* shared state (GitHub/Supabase) */
 const ABSB='https://nqiprqibjsdtjqlzplma.supabase.co',ABKEY='sb_publishable_kmHO88hoVf5hw7tFi6kUEQ_RQfeq091';
 const abOnline=()=>!!window.__AUTH;
