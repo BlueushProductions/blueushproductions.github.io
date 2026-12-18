@@ -2615,7 +2615,7 @@ function funBuild(){const S=LOBBY.scene;FUN.built=true;
  const tx=-2.6,tz=-3.4;FUN.cannon.target={x:tx,z:tz};
  {const s4=signMesh([[FL('💥 HUMAN CANNON','💥 CAÑÓN HUMANO'),64],[FL('Walk in behind it!','¡Entra por detrás!'),44]],2.8,1.1,'#ff4d5e');s4.position.set(C0.x+2,1.9,C0.z+.8);s4.rotation.y=PI;S.add(s4)}
  // ---- LOBBY BOTS ----
- const bots=[['🤖 Bob'],['🤖 Mia'],['🤖 Max'],['🤖 Zara'],['🤖 Leo'],['🤖 Nova']];
+ const bots=[['BlazeRunner22'],['cookie_crusher'],['SkyNinja_08'],['luckyduck'],['TurboTurtle'],['moonpie_x']];
  const lines=[FL('Have you tried the Obby? 🏃','¿Has probado el Obby? 🏃'),FL('Jump on the trampolines! 🤸','¡Salta en las camas elásticas! 🤸'),FL('The cannon is SO fun 💥','¡El cañón mola mucho! 💥'),FL('I heard there is a cave… 👁️','He oído que hay una cueva… 👁️'),FL('Endless mode is hard 😵','El modo Infinito es difícil 😵'),FL('Claim your daily reward! 📅','¡Reclama tu premio diario! 📅'),FL('Nice outfit! 👕','¡Bonita ropa! 👕'),FL('I want a Lucas\' Bananas 🍌','Quiero un Lucas\' Bananas 🍌')];
  bots.forEach(([nm],i)=>{const a=avatarFor('npc-'+nm+i,S,null);const ang=i*1.05;a.x=Math.cos(ang)*(7+i%3*2);a.z=Math.sin(ang)*(7+i%3*2)+2;a.y=0;a.gy=0;FUN.npcs.push({a,nm,tx:a.x,tz:a.z,wait:1+i,say:4+i*5,lines,yaw:0,bub:null,bubT:0})})}
 function rampH(x,z){const R=FUN.ramp;if(!R)return null;const dx=x-R.A.x,dz=z-R.A.z;const t=dx*R.dir.x+dz*R.dir.z,side=-dx*R.dir.z+dz*R.dir.x;if(t<-.05||t>R.L+.05||Math.abs(side)>R.w/2)return null;return R.A.h+(R.B.h-R.A.h)*Math.max(0,Math.min(1,t/R.L))}
@@ -2872,6 +2872,27 @@ function skinFor(look){if(look&&look.sk==='thorking')return'thorking';const e=ev
  pushFx({k:'sp',x:u.x,z:u.z,a:'lob',n:'⚡ THUNDER HAMMER!',pts,uk:'thor'})}}
 {const _f2=fx2;fx2=function(f){if(f&&f.k==='sp'&&f.uk==='thor'){try{bigTxt(f.n,f.x,f.z,'#8fd8ff');jring(f.x,f.z,1.6,'#8fd8ff',.5);
   (f.pts||[]).forEach((p,i)=>setTimeout(()=>{if(M&&M.V){skyBolt(p[0],p[1],'#8fd8ff');jring(p[0],p[1],.9,'#ffffff',.35);jsph(p[0],.3,p[1],.25,'#8fd8ff',.3,3)}},i*80));shake(.3)}catch(e){}return true}return _f2(f)}}
+
+/* ---------- THUNDER HAMMER power button: only if you have Thor the Great on the map (40 s cooldown) ---------- */
+const THP={cd:40,until:0};
+function thorPower(peer){const s=M.s;if(!s||s.st==='win'||s.st==='lose')return;s.thcd=s.thcd||{};const now=Date.now();if((s.thcd[peer]||0)>now)return;
+ const mine=s.u.filter(u=>u.k==='thor'&&u.o===peer);if(!mine.length)return;s.thcd[peer]=now+THP.cd*1000;M.curOwner=peer;
+ for(const u of mine){const st=UNITS.thor.lv[u.l],R=(st.range||4)*1.9,bm=u.bmul||1,pts=[];
+  const ts=s.e.filter(e=>!e.dead&&(e.x-u.x)**2+(e.z-u.z)**2<=R*R).sort((a,b)=>b.hp-a.hp).slice(0,10);
+  for(const e of ts){hurt(e,st.dmg*3.2*bm,true);e.slowT=Math.max(e.slowT,BALLS[e.t].boss?1:2.2);e.slow=.15;pts.push([e.x,e.z])}
+  pushFx({k:'sp',x:u.x,z:u.z,a:'lob',n:'⚡🔨 THUNDER HAMMER!',pts,uk:'thor',big:1})}}
+{const _ha=hostAct;hostAct=function(peer,a){if(a&&a.a==='th'){thorPower(peer);return}return _ha(peer,a)}}
+(function(){const st=document.createElement('style');st.textContent=`
+#thBtn{position:fixed;right:10px;top:62px;z-index:31;width:74px;height:74px;border-radius:50%;border:4px solid #8fd8ff;background:radial-gradient(#2a3f7a,#101a38);color:#fff;display:none;cursor:pointer;box-shadow:0 0 18px #8fd8ffaa,0 5px 0 #000a;padding:0;overflow:hidden;font-family:system-ui,Arial}
+#thBtn .ic{font-size:30px;line-height:40px;display:block;margin-top:6px}#thBtn small{display:block;font:900 10px system-ui;margin-top:-3px}
+#thBtn .cd{position:absolute;inset:0;border-radius:50%;background:#000a;display:none;align-items:center;justify-content:center;font:900 22px system-ui}
+#thBtn.ready{animation:thpulse 1.2s infinite}@keyframes thpulse{50%{box-shadow:0 0 30px #8fd8ff,0 5px 0 #000a}}`;document.head.appendChild(st);
+ const b=document.createElement('button');b.id='thBtn';b.innerHTML='<span class="ic">🔨</span><small>THUNDER</small><div class="cd"></div>';document.body.appendChild(b);
+ ['touchstart','pointerdown','mousedown'].forEach(t=>b.addEventListener(t,e=>e.stopPropagation()));
+ b.onclick=e=>{e.stopPropagation();if(!M||M.ended)return;if(Date.now()<THP.until)return;THP.until=Date.now()+THP.cd*1000;doAct({a:'th'});try{sfx('up');shake(.25)}catch(x){}};
+ setInterval(()=>{let show=false;try{show=typeof MODE!=='undefined'&&MODE==='match'&&M&&!M.ended&&M.s&&M.s.u.some(u=>u.k==='thor'&&u.o===M.me)}catch(x){}
+  b.style.display=show?'block':'none';if(!show)return;const left=Math.ceil((THP.until-Date.now())/1000),cd=b.querySelector('.cd');
+  if(left>0){cd.style.display='flex';cd.textContent=left;b.classList.remove('ready')}else{cd.style.display='none';b.classList.add('ready')}},250)})();
 
 /* ===================== THOR DAY event (Sat 19 Dec 2026, 07:00–24:00 Madrid) ===================== */
 TRACKS.thunder={name:'Thunder Party (Thor Day)',short:'Thunder Party',icon:'⚡',url:'thunder_party.mp3',gain:1};
