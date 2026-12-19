@@ -565,7 +565,7 @@ const NEWS={3:'🕷️ New monster: NIGHT SPIDER (super fast!)',4:'🗿 New mons
 function rng(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
 function makeWave(n,diff){
  const q=[];let t=0;const k=Math.max(.35,1-n*.02);
- const add=(type,c,gap)=>{for(let i=0;i<c;i++){q.push([t,type]);t+=gap}t+=.9};
+ const add=(type,c,gap,raw)=>{if(!raw&&!(BALLS[type]&&BALLS[type].boss)){c=Math.round(c*1.6);gap*=.68}for(let i=0;i<c;i++){q.push([t,type]);t+=gap}t+=.9};
  add('red',5+Math.floor(n*1.3),.75*k);
  if(n>=3)add('speedy',2+Math.floor(n*.8),.5*k);
  if(n>=4)add('big',1+Math.floor((n-3)/2.5),1.5*k);
@@ -576,6 +576,7 @@ function makeWave(n,diff){
  if(n>=9)add('spiky',1+Math.floor((n-8)/2.5),1.3*k);
  if(n>=11)add('bomb',1+Math.floor((n-10)/2.5),1.1*k);
  if(n>=13)add('rainbow',1+Math.floor((n-12)/3),1.2*k);
+ if(n>=4&&n%4===0)add('mini',6+Math.floor(n*1.2),.16,1); // HORDE swarm
  if(diff==='endless'){if(n%25===0)add('king',1+Math.floor(n/50),5);else if(n%10===0)add('mega',1+Math.floor(n/30),4);return q}
  const W=DIFF[diff].waves;
  if(n===W)add(diff==='hard'?'king':'mega',diff==='normal'?2:1,5);
