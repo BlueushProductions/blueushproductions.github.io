@@ -3095,7 +3095,7 @@ function dogCaught(){const D=TDX.dog;PROF.ev=PROF.ev||{};const n=PROF.ev.dogs=(P
  const[x,z]=dogSpot();D.x=D.tx=x;D.z=D.tz=z;D.wait=2}
 
 /* ---------------- photo booth (first & last hour of Thor Day) ---------------- */
-function boothOpen(){if(EVS.prev)return true;if(!thorOn())return false;const E=EVTS[0],t=Date.now();return t<E.s+3600e3||t>E.e-3600e3}
+function boothOpen(){return EVS.prev||thorOn()} // open all Thor Day
 (function(){const st=document.createElement('style');st.textContent=`
 #tdBooth{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:40;display:none;padding:12px 22px;border:0;border-radius:16px;background:#ffd23f;color:#1a1a1a;font:900 17px system-ui,Arial;box-shadow:0 6px 0 #a07a00;cursor:pointer}
 #tdPhoto{position:fixed;inset:0;z-index:265;display:none;align-items:center;justify-content:center;background:#000d;flex-direction:column;gap:10px;font-family:system-ui,Arial;color:#fff}
